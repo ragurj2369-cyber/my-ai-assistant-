@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta name="viewport"
+content="width=device-width, initial-scale=1">
+<title>My AI Assistant</title>
+
+<style>
+body {
+  background: #101827;
+  color: white;
+  font-family: Arial;
+  text-align: center;
+  padding: 25px;
+}
+h1 { color: #38bdf8; }
+button {
+  background: #2563eb;
+  color: white;
+  padding: 15px;
+  margin: 8px;
+  border: none;
+  border-radius: 12px;
+  font-size: 17px;
+}
+input {
+  padding: 14px;
+  border-radius: 10px;
+  width: 85%;
+  font-size: 16px;
+}
+#reply {
+  margin-top: 25px;
+  line-height: 1.6;
+}
+</style>
+</head>
+
+<body>
+
+<h1>🤖 My AI Assistant</h1>
+<p>Your Personal Voice Assistant</p>
+
+<button onclick="listen()">🎤 Speak</button>
+
+<p>Or type your command:</p>
+
+<input id="command"
+placeholder="Ask me something">
+
+<br>
+
+<button onclick="runCommand()">
+Send
+</button>
+
+<div id="reply" aria-live="polite">
+Hello! How can I help you?
+</div>
+
+<script>
+function speak(text) {
+  if ("speechSynthesis" in window) {
+    speechSynthesis.cancel();
+    const voice = new SpeechSynthesisUtterance(text);
+    voice.lang = "en-IN";
+    speechSynthesis.speak(voice);
+  }
+}
+
+function respond(text) {
+  document.getElementById("reply").textContent = text;
+  speak(text);
+}
+
+function runCommand() {
+  const input = document.getElementById("command");
+  const command = input.value.trim().toLowerCase();
+
+  if (!command) {
+    respond("Please enter a command.");
+    return;
+  }
+
+  if (command.includes("hello")) {
+    respond("Hello! I am your personal assistant.");
+  }
+  else if (command.includes("time")) {
+    respond("The time is " +
+      new Date().toLocaleTimeString());
+  }
+  else if (command.includes("date")) {
+    respond("Today is " +
+      new Date().toDateString());
+  }
+  else if (command.includes("youtube")) {
+    respond("Opening YouTube");
+    window.open("https://youtube.com", "_blank");
+  }
+  else if (command.includes("google")) {
+    respond("Opening Google");
+    window.open("https://google.com", "_blank");
+  }
+  else if (command.startsWith("search ")) {
+    const query = command.slice(7).trim();
+    respond("Searching for " + query);
+    window.open(
+      "https://www.google.com/search?q=" +
+      encodeURIComponent(query), "_blank");
+  }
+  else {
+    respond("Sorry, I don't know that command yet.");
+  }
+}
+
+function listen() {
+  const Recognition =
+    window.SpeechRecognition ||
+    window.webkitSpeechRecognition;
+
+  if (!Recognition) {
+    respond("Voice recognition is not supported here. Please type.");
+    return;
+  }
+
+  const recognition = new Recognition();
+  recognition.lang = "en-IN";
+  recognition.continuous = false;
+
+  recognition.onresult = function(event) {
+    document.getElementById("command").value =
+      event.results[0][0].transcript;
+    runCommand();
+  };
+
+  recognition.onerror = function(event) {
+    document.getElementById("reply").textContent =
+      "Microphone error: " + event.error;
+  };
+
+  recognition.start();
+}
+</script>
+
+</body>
+</html>
