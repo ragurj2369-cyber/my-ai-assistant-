@@ -1,115 +1,203 @@
+
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ta">
 <head>
-<meta name="viewport"
-content="width=device-width, initial-scale=1">
-<title>My AI Assistant</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101827">
+<title>My Jarvis AI</title>
 
 <style>
+* { box-sizing: border-box; }
+
 body {
+  margin: 0;
+  padding: 20px;
   background: #101827;
   color: white;
-  font-family: Arial;
+  font-family: Arial, sans-serif;
+}
+
+header {
   text-align: center;
-  padding: 25px;
+  padding: 25px 0;
 }
+
 h1 { color: #38bdf8; }
-button {
-  background: #2563eb;
-  color: white;
-  padding: 15px;
-  margin: 8px;
-  border: none;
-  border-radius: 12px;
-  font-size: 17px;
+
+.status {
+  color: #86efac;
+  font-size: 13px;
 }
+
+#chat {
+  max-width: 700px;
+  margin: auto;
+  min-height: 45vh;
+  padding: 15px;
+  background: #1e293b;
+  border-radius: 15px;
+  overflow-wrap: anywhere;
+}
+
+.message {
+  padding: 12px;
+  margin: 10px 0;
+  border-radius: 12px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
+
+.user { background: #1d4ed8; }
+.ai { background: #334155; }
+
+.controls {
+  max-width: 700px;
+  margin: 15px auto;
+  display: flex;
+  gap: 8px;
+}
+
 input {
-  padding: 14px;
+  min-width: 0;
+  flex: 1;
+  padding: 15px;
+  border: 0;
   border-radius: 10px;
-  width: 85%;
   font-size: 16px;
 }
-#reply {
-  margin-top: 25px;
-  line-height: 1.6;
+
+button {
+  padding: 13px;
+  border: 0;
+  border-radius: 10px;
+  background: #2563eb;
+  color: white;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+button:disabled { opacity: .5; }
+
+.actions {
+  text-align: center;
+  margin: 15px;
+}
+
+footer {
+  text-align: center;
+  color: #94a3b8;
+  font-size: 12px;
 }
 </style>
 </head>
 
 <body>
 
-<h1>🤖 My AI Assistant</h1>
-<p>Your Personal Voice Assistant</p>
+<header>
+<h1>🤖 My Jarvis AI</h1>
+<p>Your Personal AI Assistant</p>
+<div class="status">● Ready to help</div>
+</header>
 
-<button onclick="listen()">🎤 Speak</button>
-
-<p>Or type your command:</p>
-
-<input id="command"
-placeholder="Ask me something">
-
-<br>
-
-<button onclick="runCommand()">
-Send
-</button>
-
-<div id="reply" aria-live="polite">
-Hello! How can I help you?
+<div id="chat" aria-live="polite">
+<div class="message ai">
+வணக்கம்! நான் உங்கள் Jarvis AI.
+என்ன உதவி வேண்டும்?
+</div>
 </div>
 
+<div class="controls">
+<input id="command"
+placeholder="உங்கள் கேள்வியை எழுதுங்கள்..."
+autocomplete="off">
+<button id="send" onclick="sendMessage()">Send</button>
+</div>
+
+<div class="actions">
+<button onclick="listen()">🎤 Speak</button>
+<button onclick="stopVoice()">🔇 Stop Voice</button>
+<button onclick="clearChat()">🗑 Clear</button>
+</div>
+
+<footer>
+My Jarvis AI • Website & Mobile Friendly
+</footer>
+
 <script>
+const chat = document.getElementById("chat");
+const input = document.getElementById("command");
+const sendButton = document.getElementById("send");
+
+function addMessage(text, type) {
+  const div = document.createElement("div");
+  div.className = "message " + type;
+  div.textContent = text;
+  chat.appendChild(div);
+  chat.scrollTop = chat.scrollHeight;
+}
+
 function speak(text) {
+  if (!("speechSynthesis" in window)) return;
+
+  speechSynthesis.cancel();
+
+  const voice = new SpeechSynthesisUtterance(text);
+  voice.lang = "ta-IN";
+  voice.rate = 1;
+
+  speechSynthesis.speak(voice);
+}
+
+function stopVoice() {
   if ("speechSynthesis" in window) {
     speechSynthesis.cancel();
-    const voice = new SpeechSynthesisUtterance(text);
-    voice.lang = "en-IN";
-    speechSynthesis.speak(voice);
   }
 }
 
-function respond(text) {
-  document.getElementById("reply").textContent = text;
-  speak(text);
+function clearChat() {
+  chat.replaceChildren();
+  addMessage("வணக்கம்! என்ன உதவி வேண்டும்?", "ai");
 }
 
-function runCommand() {
-  const input = document.getElementById("command");
-  const command = input.value.trim().toLowerCase();
+async function sendMessage() {
+  const message = input.value.trim();
 
-  if (!command) {
-    respond("Please enter a command.");
-    return;
-  }
+  if (!message) return;
 
-  if (command.includes("hello")) {
-    respond("Hello! I am your personal assistant.");
-  }
-  else if (command.includes("time")) {
-    respond("The time is " +
-      new Date().toLocaleTimeString());
-  }
-  else if (command.includes("date")) {
-    respond("Today is " +
-      new Date().toDateString());
-  }
-  else if (command.includes("youtube")) {
-    respond("Opening YouTube");
-    window.open("https://youtube.com", "_blank");
-  }
-  else if (command.includes("google")) {
-    respond("Opening Google");
-    window.open("https://google.com", "_blank");
-  }
-  else if (command.startsWith("search ")) {
-    const query = command.slice(7).trim();
-    respond("Searching for " + query);
-    window.open(
-      "https://www.google.com/search?q=" +
-      encodeURIComponent(query), "_blank");
-  }
-  else {
-    respond("Sorry, I don't know that command yet.");
+  addMessage(message, "user");
+  input.value = "";
+  sendButton.disabled = true;
+  sendButton.textContent = "Wait...";
+
+  try {
+    const response = await fetch("/api/chat", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        message: message
+      })
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.error || "AI service unavailable");
+    }
+
+    addMessage(data.answer, "ai");
+    speak(data.answer);
+
+  } catch (error) {
+    addMessage(
+      "AI connection error: " + error.message,
+      "ai"
+    );
+  } finally {
+    sendButton.disabled = false;
+    sendButton.textContent = "Send";
   }
 }
 
@@ -119,27 +207,33 @@ function listen() {
     window.webkitSpeechRecognition;
 
   if (!Recognition) {
-    respond("Voice recognition is not supported here. Please type.");
+    addMessage(
+      "Voice recognition not supported. Please type.",
+      "ai"
+    );
     return;
   }
 
   const recognition = new Recognition();
-  recognition.lang = "en-IN";
+  recognition.lang = "ta-IN";
   recognition.continuous = false;
 
   recognition.onresult = function(event) {
-    document.getElementById("command").value =
+    input.value =
       event.results[0][0].transcript;
-    runCommand();
+    sendMessage();
   };
 
-  recognition.onerror = function(event) {
-    document.getElementById("reply").textContent =
-      "Microphone error: " + event.error;
+  recognition.onerror = function() {
+    addMessage("Microphone error. Try again.", "ai");
   };
 
   recognition.start();
 }
+
+input.addEventListener("keydown", function(event) {
+  if (event.key === "Enter") sendMessage();
+});
 </script>
 
 </body>
