@@ -120,7 +120,15 @@ function speak(text, currentSession) {
   return new Promise((resolve) => {
     if (!("speechSynthesis" in window) || currentSession !== session) return resolve();
 
-    const utterance = new SpeechSynthesisUtterance(text);
+    const cleanText = text
+  .replace(/[*_#`~>|]/g, "")
+  .replace(/\p{Extended_Pictographic}/gu, "")
+  .replace(/\s+/g, " ")
+  .trim();
+
+if (!cleanText) return resolve();
+
+const utterance = new SpeechSynthesisUtterance(cleanText);
     utterance.lang = "ta-IN";
 
     const done = () => {
