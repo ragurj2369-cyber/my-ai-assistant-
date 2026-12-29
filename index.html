@@ -1,11 +1,13 @@
-
 <!DOCTYPE html>
 <html lang="ta">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#101827">
-<title>My Jarvis AI</title><link rel="manifest" href="/mainfest.json">
+
+<title>My Jarvis AI</title>
+
+<link rel="manifest" href="/manifest.json">
 <link rel="icon" href="/icon-192.png">
 
 <style>
@@ -35,6 +37,8 @@ h1 { color: #38bdf8; }
   max-width: 700px;
   margin: auto;
   min-height: 45vh;
+  max-height: 55vh;
+  overflow-y: auto;
   padding: 15px;
   background: #1e293b;
   border-radius: 15px;
@@ -80,9 +84,18 @@ button {
 
 button:disabled { opacity: .5; }
 
-.actions {
-  text-align: center;
-  margin: 15px;
+button:focus-visible {
+  outline: 3px solid #facc15;
+  outline-offset: 3px;
+}
+
+#mic {
+  min-width: 50px;
+  font-size: 20px;
+}
+
+#mic[aria-pressed="true"] {
+  background: #15803d;
 }
 
 footer {
@@ -98,7 +111,10 @@ footer {
 <header>
 <h1>🤖 My Jarvis AI</h1>
 <p>Your Personal AI Assistant</p>
-<div class="status">● Ready to help</div>
+
+<div class="status" id="status" role="status">
+● Ready to help
+</div>
 </header>
 
 <div id="chat" aria-live="polite">
@@ -109,16 +125,29 @@ footer {
 </div>
 
 <div class="controls">
-<input id="command"
-placeholder="உங்கள் கேள்வியை எழுதுங்கள்..."
-autocomplete="off">
-<button id="send" onclick="sendMessage()">Send</button>
-</div>
 
-<div class="actions">
-<button onclick="listen()">🎤 Speak</button>
-<button onclick="stopVoice()">🔇 Stop Voice</button>
-<button onclick="clearChat()">🗑 Clear</button>
+<input
+  id="command"
+  placeholder="உங்கள் கேள்வியை எழுதுங்கள்..."
+  autocomplete="off"
+  aria-label="உங்கள் கேள்வி">
+
+<button
+  id="mic"
+  type="button"
+  aria-label="Start or stop hands-free microphone"
+  aria-pressed="false"
+  onclick="toggleMic()">
+🎤
+</button>
+
+<button
+  id="send"
+  type="button"
+  onclick="sendMessage()">
+Send
+</button>
+
 </div>
 
 <footer>
@@ -126,9 +155,44 @@ My Jarvis AI • Website & Mobile Friendly
 </footer>
 
 <script>
+"use strict";
+
 const chat = document.getElementById("chat");
 const input = document.getElementById("command");
 const sendButton = document.getElementById("send");
+const micButton = document.getElementById("mic");
+const statusBox = document.getElementById("status");
+
+const Recognition =
+  window.SpeechRecognition ||
+  window.webkitSpeechRecognition;
+
+let handsFree = false;
+let recognition = null;
+let isListening = false;
+let isSpeaking = false;
+let isProcessing = false;
+let restartTimer = null;
+let session = 0;
+let activeController = null;
+
+function setStatus(text) {
+  statusBox.textContent = "● " + text;
+}
+
+function updateMic() {
+  micButton.setAttribute(
+    "aria-pressed",
+    String(handsFree)
+  );
+
+  micButton.setAttribute(
+    "aria-label",
+    handsFree
+      ? "Stop hands-free microphone"
+      : "Start hands-free microphone"
+  );
+}
 
 function addMessage(text, type) {
   const div = document.createElement("div");
@@ -138,74 +202,127 @@ function addMessage(text, type) {
   chat.scrollTop = chat.scrollHeight;
 }
 
-function speak(text) {
-  if (!("speechSynthesis" in window)) return;
+function stopRecognition() {
+  if (recognition) {
+    const old = recognition;
+    recognition = null;
 
-  speechSynthesis.cancel();
+    old.onresult = null;
+    old.onerror = null;
+    old.onend = null;
 
-  const voice = new SpeechSynthesisUtterance(text);
-  voice.lang = "ta-IN";
-  voice.rate = 1;
+    try {
+      old.abort();
+    } catch (error) {}
+  }
 
-  speechSynthesis.speak(voice);
+  isListening = false;
+}
+
+function startListeningAgain() {
+  clearTimeout(restartTimer);
+
+  if (
+    !handsFree ||
+    isSpeaking ||
+    isProcessing ||
+    isListening ||
+    recognition
+  ) {
+    return;
+  }
+
+  const currentSession = session;
+
+  restartTimer = setTimeout(() => {
+    restartTimer = null;
+
+    if (
+      handsFree &&
+      currentSession === session &&
+      !isSpeaking &&
+      !isProcessing &&
+      !isListening
+    ) {
+      startRecognition();
+    }
+  }, 800);
+}
+
+function speak(text, currentSession) {
+  return new Promise(resolve => {
+    if (
+      !("speechSynthesis" in window) ||
+      !text ||
+      currentSession !== session
+    ) {
+      resolve();
+      return;
+    }
+
+    stopRecognition();
+    clearTimeout(restartTimer);
+
+    isSpeaking = true;
+    setStatus("Jarvis பேசுகிறது...");
+
+    const voice = new SpeechSynthesisUtterance(text);
+    voice.lang = "ta-IN";
+    voice.rate = 1;
+
+    let finished = false;
+
+    function finish() {
+      if (finished) return;
+      finished = true;
+
+      isSpeaking = false;
+      resolve();
+    }
+
+    voice.onend = finish;
+    voice.onerror = finish;
+
+    try {
+      speechSynthesis.cancel();
+      speechSynthesis.speak(voice);
+    } catch (error) {
+      finish();
+    }
+  });
 }
 
 function stopVoice() {
+  handsFree = false;
+  session++;
+
+  clearTimeout(restartTimer);
+  stopRecognition();
+
+  isSpeaking = false;
+
   if ("speechSynthesis" in window) {
     speechSynthesis.cancel();
   }
-}
 
-function clearChat() {
-  chat.replaceChildren();
-  addMessage("வணக்கம்! என்ன உதவி வேண்டும்?", "ai");
-}
-
-async function sendMessage() {
-  const message = input.value.trim();
-
-  if (!message) return;
-
-  addMessage(message, "user");
-  input.value = "";
-  sendButton.disabled = true;
-  sendButton.textContent = "Wait...";
-
-  try {
-    const response = await fetch("/api/chat", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({
-        message: message
-      })
-    });
-
-    const data = await response.json();
-
-    if (!response.ok) {
-      throw new Error(data.error || "AI service unavailable");
-    }
-
-    addMessage(data.answer, "ai");
-    speak(data.answer);
-
-  } catch (error) {
-    addMessage(
-      "AI connection error: " + error.message,
-      "ai"
-    );
-  } finally {
-    sendButton.disabled = false;
-    sendButton.textContent = "Send";
+  if (activeController) {
+    activeController.abort();
+    activeController = null;
   }
+
+  isProcessing = false;
+  sendButton.disabled = false;
+  sendButton.textContent = "Send";
+
+  setStatus("Voice stopped");
+  updateMic();
 }
 
-function listen() {
-  const Recognition =
-    window.SpeechRecognition ||
-    window.webkitSpeechRecognition;
+function toggleMic() {
+  if (handsFree) {
+    stopVoice();
+    return;
+  }
 
   if (!Recognition) {
     addMessage(
@@ -215,26 +332,238 @@ function listen() {
     return;
   }
 
-  const recognition = new Recognition();
-  recognition.lang = "ta-IN";
-  recognition.continuous = false;
+  session++;
+  handsFree = true;
 
-  recognition.onresult = function(event) {
-    input.value =
-      event.results[0][0].transcript;
-    sendMessage();
+  updateMic();
+  setStatus("Microphone தொடங்குகிறது...");
+
+  if (!isProcessing && !isSpeaking) {
+    startRecognition();
+  }
+}
+
+async function sendMessage(messageOverride) {
+  const message =
+    (messageOverride ?? input.value).trim();
+
+  if (!message || isProcessing) return;
+
+  input.value = "";
+
+  const currentSession = session;
+
+  clearTimeout(restartTimer);
+  stopRecognition();
+
+  isProcessing = true;
+  sendButton.disabled = true;
+  sendButton.textContent = "Wait...";
+
+  addMessage(message, "user");
+  setStatus("AI பதில் தயாராகிறது...");
+
+  const controller = new AbortController();
+  activeController = controller;
+
+  try {
+    const response = await fetch("/api/chat", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        message: message
+      }),
+      signal: controller.signal
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(
+        data.error || "AI service unavailable"
+      );
+    }
+
+    if (currentSession !== session) return;
+
+    const answer =
+      typeof data.answer === "string"
+        ? data.answer
+        : "மன்னிக்கவும். பதில் கிடைக்கவில்லை.";
+
+    addMessage(answer, "ai");
+
+    await speak(answer, currentSession);
+
+  } catch (error) {
+    if (
+      error.name !== "AbortError" &&
+      currentSession === session
+    ) {
+      addMessage(
+        "AI connection error: " + error.message,
+        "ai"
+      );
+    }
+  } finally {
+    if (activeController === controller) {
+      activeController = null;
+    }
+
+    if (currentSession === session) {
+      isProcessing = false;
+      sendButton.disabled = false;
+      sendButton.textContent = "Send";
+
+      if (handsFree) {
+        startListeningAgain();
+      } else {
+        setStatus("Ready to help");
+      }
+    }
+  }
+}
+
+function startRecognition() {
+  if (
+    !handsFree ||
+    isListening ||
+    isSpeaking ||
+    isProcessing ||
+    recognition
+  ) {
+    return;
+  }
+
+  const currentSession = session;
+  const current = new Recognition();
+
+  recognition = current;
+
+  current.lang = "ta-IN";
+  current.continuous = false;
+  current.interimResults = false;
+  current.maxAlternatives = 1;
+
+  let received = false;
+  let blocked = false;
+
+  current.onstart = function() {
+    if (currentSession !== session) return;
+
+    isListening = true;
+    setStatus("🎤 Jarvis கேட்கிறது...");
   };
 
-  recognition.onerror = function() {
-    addMessage("Microphone error. Try again.", "ai");
+  current.onresult = function(event) {
+    if (
+      !handsFree ||
+      currentSession !== session ||
+      received
+    ) {
+      return;
+    }
+
+    const text =
+      event.results[0][0].transcript.trim();
+
+    if (!text) return;
+
+    received = true;
+
+    const normalized = text.toLowerCase();
+
+    if (
+      normalized.includes("ஜார்விஸ் நிறுத்து") ||
+      normalized.includes("stop jarvis")
+    ) {
+      stopVoice();
+      addMessage("Jarvis நிறுத்தப்பட்டது.", "ai");
+      return;
+    }
+
+    current.onend = null;
+    current.onerror = null;
+
+    try {
+      current.stop();
+    } catch (error) {}
+
+    if (recognition === current) {
+      recognition = null;
+    }
+
+    isListening = false;
+    sendMessage(text);
   };
 
-  recognition.start();
+  current.onerror = function(event) {
+    if (currentSession !== session) return;
+
+    isListening = false;
+
+    if (
+      event.error === "not-allowed" ||
+      event.error === "service-not-allowed" ||
+      event.error === "audio-capture" ||
+      event.error === "network"
+    ) {
+      blocked = true;
+      stopVoice();
+
+      addMessage(
+        "Microphone error: " + event.error,
+        "ai"
+      );
+    }
+  };
+
+  current.onend = function() {
+    if (recognition === current) {
+      recognition = null;
+    }
+
+    isListening = false;
+
+    if (
+      handsFree &&
+      !received &&
+      !blocked &&
+      currentSession === session
+    ) {
+      startListeningAgain();
+    }
+  };
+
+  try {
+    current.start();
+  } catch (error) {
+    recognition = null;
+    isListening = false;
+    stopVoice();
+
+    addMessage(
+      "Microphone தொடங்க முடியவில்லை.",
+      "ai"
+    );
+  }
 }
 
 input.addEventListener("keydown", function(event) {
-  if (event.key === "Enter") sendMessage();
+  if (event.key === "Enter") {
+    sendMessage();
+  }
 });
+
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden && handsFree) {
+    stopVoice();
+  }
+});
+
+updateMic();
 </script>
 
 </body>
