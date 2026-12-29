@@ -23,7 +23,7 @@ async function runOpenAIStyle(name, url, model, key, chat) {
 
   const data = await response.json();
 
-  if (!response.ok) throw new Error(name + " unavailable");
+  if (!response.ok) throw new Error(name + " unavailable " + response.status);
 
   return data.choices?.[0]?.message?.content || "No response";
 }
@@ -59,7 +59,7 @@ module.exports = async function handler(req, res) {
       run: (key) => runOpenAIStyle(
         "Groq",
         "https://api.groq.com/openai/v1/chat/completions",
-        process.env.GROQ_MODEL || "llama-3.3-70b-versatile",
+        process.env.GROQ_MODEL || "openai/gpt-oss-120b",
         key,
         chat
       )
@@ -86,7 +86,7 @@ module.exports = async function handler(req, res) {
 
         const data = await response.json();
 
-        if (!response.ok) throw new Error("Gemini unavailable");
+        if (!response.ok) throw new Error("Gemini unavailable " + response.status);
 
         return data.candidates?.[0]?.content?.parts?.map(p => p.text || "").join("") || "No response";
       }
