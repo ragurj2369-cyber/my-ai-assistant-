@@ -10,6 +10,7 @@ Keep the tone friendly, not flirty.`;
 async function runOpenAIStyle(name, url, model, key, chat) {
   const response = await fetch(url, {
     method: "POST",
+    signal: AbortSignal.timeout(6000),
     headers: {
       "Authorization": "Bearer " + key,
       "Content-Type": "application/json"
@@ -53,6 +54,17 @@ module.exports = async function handler(req, res) {
 
   const providers = [
     {
+      name: "Groq",
+      key: process.env.GROQ_API_KEY,
+      run: (key) => runOpenAIStyle(
+        "Groq",
+        "https://api.groq.com/openai/v1/chat/completions",
+        process.env.GROQ_MODEL || "llama-3.3-70b-versatile",
+        key,
+        chat
+      )
+    },
+    {
       name: "Gemini",
       key: process.env.GEMINI_API_KEY,
       run: async (key) => {
@@ -60,6 +72,7 @@ module.exports = async function handler(req, res) {
           "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=" + key,
           {
             method: "POST",
+            signal: AbortSignal.timeout(6000),
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
               systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
@@ -77,17 +90,6 @@ module.exports = async function handler(req, res) {
 
         return data.candidates?.[0]?.content?.parts?.map(p => p.text || "").join("") || "No response";
       }
-    },
-    {
-      name: "Groq",
-      key: process.env.GROQ_API_KEY,
-      run: (key) => runOpenAIStyle(
-        "Groq",
-        "https://api.groq.com/openai/v1/chat/completions",
-        process.env.GROQ_MODEL || "llama-3.3-70b-versatile",
-        key,
-        chat
-      )
     },
     {
       name: "OpenRouter",
@@ -108,12 +110,14 @@ module.exports = async function handler(req, res) {
     if (!provider.key) continue;
 
     configured++;
+    const start = Date.now();
 
     try {
       const answer = await provider.run(provider.key);
+      console.log(provider.name, Date.now() - start, "ms");
       return res.status(200).json({ answer, provider: provider.name });
     } catch (error) {
-      console.log(provider.name + " failed. Trying next provider.");
+      console.log(provider.name, "failed", Date.now() - start, "ms", error.message);
     }
   }
 
