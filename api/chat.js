@@ -1,35 +1,72 @@
+const SYSTEM_PROMPT = `You are Jarvis, a friendly personal assistant.
+The user speaks Tamil, Tanglish (Tamil in English letters), or English.
+Reply in the same language and script the user uses.
+Short words like "ama", "mm", "seri", "illa" are Tamil, not Spanish.
+For short or unclear messages, continue in the language of the previous messages.
+Never switch to another language unless the user asks.
+Keep the tone friendly, not flirty.`;
+
+// OpenAI style APIs (Groq, OpenRouter)
+async function runOpenAIStyle(name, url, model, key, chat) {
+  const response = await fetch(url, {
+    method: "POST",
+    headers: {
+      "Authorization": "Bearer " + key,
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({
+      model,
+      messages: [{ role: "system", content: SYSTEM_PROMPT }, ...chat]
+    })
+  });
+
+  const data = await response.json();
+
+  if (!response.ok) throw new Error(name + " unavailable");
+
+  return data.choices?.[0]?.message?.content || "No response";
+}
 
 module.exports = async function handler(req, res) {
   if (req.method !== "POST") {
-    return res.status(405).json({
-      error: "POST method required"
-    });
+    return res.status(405).json({ error: "POST method required" });
   }
 
   const message = req.body?.message?.trim();
 
   if (!message) {
-    return res.status(400).json({
-      error: "Please enter a message"
-    });
+    return res.status(400).json({ error: "Please enter a message" });
   }
+
+  // Previous messages from the frontend (last 10 only)
+  const history = (Array.isArray(req.body?.history) ? req.body.history : [])
+    .filter(m =>
+      m &&
+      (m.role === "user" || m.role === "assistant") &&
+      typeof m.content === "string" &&
+      m.content.trim()
+    )
+    .slice(-10)
+    .map(m => ({ role: m.role, content: m.content }));
+
+  const chat = [...history, { role: "user", content: message }];
 
   const providers = [
     {
       name: "Gemini",
       key: process.env.GEMINI_API_KEY,
-      run: async (message, key) => {
+      run: async (key) => {
         const response = await fetch(
           "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=" + key,
           {
             method: "POST",
-            headers: {
-              "Content-Type": "application/json"
-            },
+            headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
-              contents: [{
-                parts: [{ text: message }]
-              }]
+              systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
+              contents: chat.map(m => ({
+                role: m.role === "assistant" ? "model" : "user",
+                parts: [{ text: m.content }]
+              }))
             })
           }
         );
@@ -38,80 +75,30 @@ module.exports = async function handler(req, res) {
 
         if (!response.ok) throw new Error("Gemini unavailable");
 
-        return data.candidates?.[0]?.content?.parts?.map(p => p.text || "").join("\n") || "No response";
+        return data.candidates?.[0]?.content?.parts?.map(p => p.text || "").join("") || "No response";
       }
     },
-
     {
       name: "Groq",
       key: process.env.GROQ_API_KEY,
-      run: async (message, key) => {
-        const response = await fetch(
-          "https://api.groq.com/openai/v1/chat/completions",
-          {
-            method: "POST",
-            headers: {
-              "Authorization": "Bearer " + key,
-              "Content-Type": "application/json"
-            },
-            body: JSON.stringify({
-              model: process.env.GROQ_MODEL || "llama-3.3-70b-versatile",
-              messages: [
-                {
-                  role: "system",
-                  content: "You are Jarvis, a helpful personal AI assistant. Reply in the user's language."
-                },
-                {
-                  role: "user",
-                  content: message
-                }
-              ]
-            })
-          }
-        );
-
-        const data = await response.json();
-
-        if (!response.ok) throw new Error("Groq unavailable");
-
-        return data.choices?.[0]?.message?.content || "No response";
-      }
+      run: (key) => runOpenAIStyle(
+        "Groq",
+        "https://api.groq.com/openai/v1/chat/completions",
+        process.env.GROQ_MODEL || "llama-3.3-70b-versatile",
+        key,
+        chat
+      )
     },
-
     {
       name: "OpenRouter",
       key: process.env.OPENROUTER_API_KEY,
-      run: async (message, key) => {
-        const response = await fetch(
-          "https://openrouter.ai/api/v1/chat/completions",
-          {
-            method: "POST",
-            headers: {
-              "Authorization": "Bearer " + key,
-              "Content-Type": "application/json"
-            },
-            body: JSON.stringify({
-              model: "openrouter/free",
-              messages: [
-                {
-                  role: "system",
-                  content: "You are Jarvis, a helpful personal AI assistant. Reply in the user's language."
-                },
-                {
-                  role: "user",
-                  content: message
-                }
-              ]
-            })
-          }
-        );
-
-        const data = await response.json();
-
-        if (!response.ok) throw new Error("OpenRouter unavailable");
-
-        return data.choices?.[0]?.message?.content || "No response";
-      }
+      run: (key) => runOpenAIStyle(
+        "OpenRouter",
+        "https://openrouter.ai/api/v1/chat/completions",
+        "openrouter/free",
+        key,
+        chat
+      )
     }
   ];
 
@@ -123,13 +110,8 @@ module.exports = async function handler(req, res) {
     configured++;
 
     try {
-      const answer = await provider.run(message, provider.key);
-
-      return res.status(200).json({
-        answer,
-        provider: provider.name
-      });
-
+      const answer = await provider.run(provider.key);
+      return res.status(200).json({ answer, provider: provider.name });
     } catch (error) {
       console.log(provider.name + " failed. Trying next provider.");
     }
