@@ -167,6 +167,8 @@ const Recognition =
   window.SpeechRecognition ||
   window.webkitSpeechRecognition;
 
+const chatHistory = [];
+
 let handsFree = false;
 let recognition = null;
 let isListening = false;
@@ -373,7 +375,8 @@ async function sendMessage(messageOverride) {
         "Content-Type": "application/json"
       },
       body: JSON.stringify({
-        message: message
+        message: message,
+        history: chatHistory.slice(-10)
       }),
       signal: controller.signal
     });
@@ -392,6 +395,13 @@ async function sendMessage(messageOverride) {
       typeof data.answer === "string"
         ? data.answer
         : "மன்னிக்கவும். பதில் கிடைக்கவில்லை.";
+
+    if (typeof data.answer === "string") {
+      chatHistory.push(
+        { role: "user", content: message },
+        { role: "assistant", content: answer }
+      );
+    }
 
     addMessage(answer, "ai");
 
