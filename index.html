@@ -55,6 +55,12 @@ let isProcessing = false;
 let isSpeaking = false;
 let handsFree = false;
 
+function askPassword() {
+  const pw = (prompt("Password:") || "").trim();
+  localStorage.setItem("pw", pw);
+  return pw;
+}
+
 function addMessage(text, who) {
   const div = document.createElement("div");
   div.className = "msg " + who;
@@ -121,14 +127,14 @@ function speak(text, currentSession) {
     if (!("speechSynthesis" in window) || currentSession !== session) return resolve();
 
     const cleanText = text
-  .replace(/[*_#`~>|]/g, "")
-  .replace(/\p{Extended_Pictographic}/gu, "")
-  .replace(/\s+/g, " ")
-  .trim();
+      .replace(/[*_#`~>|]/g, "")
+      .replace(/\p{Extended_Pictographic}/gu, "")
+      .replace(/\s+/g, " ")
+      .trim();
 
-if (!cleanText) return resolve();
+    if (!cleanText) return resolve();
 
-const utterance = new SpeechSynthesisUtterance(cleanText);
+    const utterance = new SpeechSynthesisUtterance(cleanText);
     utterance.lang = "ta-IN";
 
     const done = () => {
@@ -174,7 +180,10 @@ async function sendMessage(messageOverride) {
   try {
     const response = await fetch("/api/chat", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        "x-app-password": localStorage.getItem("pw") || askPassword()
+      },
       body: JSON.stringify({
         message: message,
         history: chatHistory.slice(-10)
@@ -183,6 +192,8 @@ async function sendMessage(messageOverride) {
     });
 
     const data = await response.json();
+
+    if (response.status === 401) localStorage.removeItem("pw");
 
     if (!response.ok) {
       throw new Error(data.error || "AI service unavailable");
@@ -204,7 +215,6 @@ async function sendMessage(messageOverride) {
 
     addMessage(answer, "ai");
 
-    // பதில் வந்ததும் பட்டனை உடனே திற
     activeController = null;
     isProcessing = false;
     sendButton.disabled = false;
