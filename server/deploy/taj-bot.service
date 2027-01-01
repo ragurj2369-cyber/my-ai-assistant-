@@ -1,0 +1,21 @@
+[Unit]
+Description=Taj server bot (freelancing/book/youtube/content/picture)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=tajbot
+WorkingDirectory=/opt/taj-ai-assistant
+EnvironmentFile=/opt/taj-ai-assistant/server/.env
+ExecStart=/usr/bin/node server/bot.js
+Restart=always
+RestartSec=5
+# Hardening: bot needs only its data dir + network for AI/YouTube APIs.
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/opt/taj-ai-assistant/server/data
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
