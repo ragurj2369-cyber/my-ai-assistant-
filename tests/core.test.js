@@ -132,3 +132,49 @@ test("hand tools frontend present + bugs fixed", () => {
   assert.ok(!html.includes("preferences=[]")); // clear-data bug fixed
   assert.ok(html.includes("add_expense") && html.includes("add_customer"));
 });
+
+test("browser/email/calendar/schedule tools + auto open actions", async () => {
+  const { browserSearchLinks, emailDraft, calendarEvent, scheduleReminder, parseWhen } = require("../api/_lib/tools");
+  const b = browserSearchLinks("cctv camera price");
+  assert.ok(b.google.includes("google.com/search?q=cctv%20camera%20price"));
+  assert.ok(b.youtube.includes("youtube.com/results") && b.maps.includes("google.com/maps"));
+  const bt = await executeTool("browser_search_links", { query: "fan price" }, {});
+  assert.equal(bt.action.type, "open_url");
+  const e = emailDraft({ to: "a@b.com", subject: "Quote ₹600", body: "Vanakkam" });
+  assert.ok(e.mailto.startsWith("mailto:a%40b.com?subject="));
+  assert.ok(emailDraft({ to: "bad", subject: "x", body: "y" }).error);
+  const et = await executeTool("email_draft", { subject: "Hi", body: "Body" }, {});
+  assert.equal(et.action.type, "open_url"); assert.ok(et.action.url.startsWith("mailto:"));
+  const c = calendarEvent({ title: "CCTV velai", start: "2027-01-02 10:00", durationMinutes: 60, location: "Karapakkam" });
+  assert.ok(c.googleCalendar.includes("calendar.google.com/calendar/render"));
+  assert.ok(c.ics.includes("BEGIN:VEVENT") && c.ics.includes("DTSTART:20270102T043000Z")); // 10:00 IST = 04:30 UTC
+  assert.ok(calendarEvent({ title: "x", start: "junk" }).error);
+  const ct = await executeTool("calendar_event", { title: "Job", start: "2027-01-02 10:00" }, {});
+  assert.equal(ct.action.type, "open_url"); assert.ok(ct.action.ics.includes("SUMMARY:Job"));
+  const now = Date.parse("2027-01-01T00:00:00Z");
+  assert.equal(scheduleReminder({ text: "pay", minutesFromNow: 30 }, now).at, now + 30 * 60000);
+  assert.ok(scheduleReminder({ text: "pay", at: "2020-01-01 10:00" }, now).error);
+  const st = await executeTool("schedule_reminder", { text: "Kumar payment", minutesFromNow: 60 }, {});
+  assert.equal(st.action.type, "add_reminder"); assert.ok(st.action.at > Date.now());
+  assert.equal(parseWhen("2027-01-02 10:00").toISOString(), "2027-01-02T04:30:00.000Z");
+  const wa = await executeTool("whatsapp_link", { phone: "7200257369", message: "rate ₹600" }, {});
+  assert.equal(wa.action.type, "open_url");
+  assert.equal(routeSkill("email draft pannu"), "handtools");
+  assert.equal(routeSkill("calendar event add pannu"), "handtools");
+  assert.equal(routeSkill("code ezhudhu fan page"), "code");
+  assert.equal(routeSkill("github upload pannu index.html"), "code");
+  assert.equal(shouldCache("google search pannu fan"), false);
+  assert.equal(shouldCache("code ezhudhu"), false);
+});
+test("photo vision input validation + frontend voice/browser/photo", () => {
+  const { cleanImage } = require("../api/_lib/guardrails");
+  assert.equal(cleanImage(null), null);
+  assert.ok(cleanImage({ mime: "image/jpeg", data: "aGVsbG8=" }).data);
+  assert.ok(cleanImage({ mime: "text/html", data: "aGVsbG8=" }).error);
+  assert.ok(cleanImage({ mime: "image/png", data: "x".repeat(1600000) }).error);
+  const fs = require("fs"), path = require("path");
+  const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
+  for (const id of ["browserBtn","emailBtn","calendarBtn","scheduleBtn","localCommand","openUrlAction","checkDueReminders","toDataURL","open_url"]) assert.ok(html.includes(id), id);
+  const chat = fs.readFileSync(path.join(__dirname, "..", "api", "chat.js"), "utf8");
+  assert.ok(chat.includes("askGeminiVision") && chat.includes("cleanImage"));
+});
