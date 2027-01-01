@@ -11,7 +11,9 @@ const { logEvent } = require("./log");
 
 const TIMEOUTS_MS = { groq: 4000, gemini: 5000, openrouter: 6000 };
 
-async function runOpenAIStyle(name, url, model, key, system, chat, ctx) {
+async function runOpenAIStyle(name, url, model, key, system, chat, ctx, toolset) {
+  const tools = (toolset && toolset.tools) || TOOLS;
+  const execTool = (toolset && toolset.execute) || executeTool;
   const messages = [{ role: "system", content: system }, ...chat];
   const actions = [];
   for (let step = 0; step < 3; step++) {
@@ -19,7 +21,7 @@ async function runOpenAIStyle(name, url, model, key, system, chat, ctx) {
       method: "POST",
       signal: AbortSignal.timeout(TIMEOUTS_MS[name] || 5000),
       headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" },
-      body: JSON.stringify({ model, messages, tools: TOOLS, max_tokens: LIMITS.maxOutputTokens, temperature: 0.4 }),
+      body: JSON.stringify({ model, messages, tools, max_tokens: LIMITS.maxOutputTokens, temperature: 0.4 }),
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(name + " unavailable " + res.status);
@@ -34,7 +36,7 @@ async function runOpenAIStyle(name, url, model, key, system, chat, ctx) {
     for (const call of msg.tool_calls) {
       let args = {};
       try { args = JSON.parse(call.function.arguments || "{}"); } catch { /* keep {} */ }
-      const { result, action } = await executeTool(call.function.name, args, ctx);
+      const { result, action } = await execTool(call.function.name, args, ctx);
       if (action) actions.push(action);
       messages.push({ role: "tool", tool_call_id: call.id, content: String(result).slice(0, 2000) });
     }
@@ -70,19 +72,19 @@ async function runGemini(key, model, system, chat) {
   return { reply, actions: [], provider: "gemini" };
 }
 
-async function askBrain(system, chat, ctx, env = process.env) {
+async function askBrain(system, chat, ctx, env = process.env, toolset) {
   const attempts = [];
   // Default Groq model: 70B Versatile answers much faster than the 120B
   // model on Groq and still handles Tamil + tool calls well. Override
   // with GROQ_MODEL in Vercel env if a different model is wanted.
   if (env.GROQ_API_KEY) attempts.push(() => runOpenAIStyle(
     "groq", "https://api.groq.com/openai/v1/chat/completions",
-    env.GROQ_MODEL || "llama-3.3-70b-versatile", env.GROQ_API_KEY, system, chat, ctx));
+    env.GROQ_MODEL || "llama-3.3-70b-versatile", env.GROQ_API_KEY, system, chat, ctx, toolset));
   if (env.GEMINI_API_KEY) attempts.push(() => runGemini(
     env.GEMINI_API_KEY, env.GEMINI_MODEL || "gemini-3.5-flash-lite", system, chat));
   if (env.OPENROUTER_API_KEY) attempts.push(() => runOpenAIStyle(
     "openrouter", "https://openrouter.ai/api/v1/chat/completions",
-    env.OPENROUTER_MODEL || "openrouter/free", env.OPENROUTER_API_KEY, system, chat, ctx));
+    env.OPENROUTER_MODEL || "openrouter/free", env.OPENROUTER_API_KEY, system, chat, ctx, toolset));
 
   if (!attempts.length) throw new Error("no AI key set in Vercel env vars");
   let lastError;
