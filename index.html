@@ -4,207 +4,269 @@
 <meta charset="UTF-8">
 <meta http-equiv="Cache-Control" content="no-cache">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AI Assistant — Jarvis</title>
+<title>Taj Jarvis — Personal Agent</title>
 <link rel="manifest" href="/manifest.json">
 <link rel="icon" href="/icon-192.png">
-<meta name="theme-color" content="#0f5c55">
+<meta name="theme-color" content="#071512">
 <style>
-  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  body { margin:0; height:100dvh; display:flex; flex-direction:column; color:#eaf6f3;
-    font-family:"Noto Sans Tamil",system-ui,sans-serif;
-    background:radial-gradient(120% 90% at 50% 0%, #123c36 0%, #071512 55%, #040c0a 100%); }
-  header { padding:16px 18px 10px; display:flex; align-items:center; gap:12px; }
-  header::before { content:"J"; width:44px; height:44px; flex:0 0 44px; display:grid; place-items:center;
-    font-weight:800; font-size:1.3rem; color:#06231e; border-radius:50%;
-    background:linear-gradient(145deg,#5eead4,#14b8a6); box-shadow:0 0 24px rgba(45,212,191,.45); }
-  h1 { margin:0; font-size:1.35rem; letter-spacing:.5px; }
-  #status { font-size:.85rem; color:#99f6e4; }
-  #status::before { content:"● "; color:#34d399; }
-  #bar { display:flex; gap:8px; flex-wrap:wrap; padding:8px 14px; }
-  #bar button { border:1px solid rgba(94,234,212,.35); border-radius:999px; padding:8px 14px;
-    background:rgba(20,184,166,.12); color:#ccfbf1; font-size:.85rem; font-weight:600; }
-  #bar button:active { background:rgba(20,184,166,.35); }
-  #chat { flex:1; overflow-y:auto; padding:14px; display:flex; flex-direction:column; gap:10px; }
-  .msg { max-width:86%; padding:12px 16px; border-radius:20px; line-height:1.65; font-size:1rem;
-    white-space:pre-wrap; overflow-wrap:anywhere; box-shadow:0 4px 18px rgba(0,0,0,.35); }
-  .user { align-self:flex-end; color:#04211c; font-weight:600; border-bottom-right-radius:6px;
-    background:linear-gradient(145deg,#5eead4,#2dd4bf); }
-  .ai { align-self:flex-start; border-bottom-left-radius:6px; color:#eaf6f3;
-    background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.12); }
-  .fb { align-self:flex-start; } .fb button { border:0; background:none; font-size:1.05rem; }
-  form { display:flex; gap:8px; padding:12px; margin:0 10px 12px; border-radius:28px;
-    background:rgba(255,255,255,.08); border:1px solid rgba(94,234,212,.3);
-    box-shadow:0 8px 30px rgba(0,0,0,.45); }
-  input { flex:1; min-width:0; padding:12px 14px; border:0; outline:0; border-radius:999px;
-    font-size:1rem; background:transparent; color:#fff; }
-  input::placeholder { color:#8fb8b0; }
-  form button { border:0; border-radius:999px; padding:0 18px; font-weight:700; color:#04211c;
-    background:linear-gradient(145deg,#5eead4,#14b8a6); }
-  #mic { padding:0 16px; }
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;min-height:100dvh;display:flex;flex-direction:column;color:#eaf6f3;font-family:"Noto Sans Tamil",system-ui,sans-serif;background:radial-gradient(120% 70% at 50% 0%,#16453e 0%,#071512 55%,#030a08 100%)}
+header{padding:18px 18px 6px;display:flex;align-items:center;gap:12px}
+.logo{width:52px;height:52px;flex:0 0 52px;display:grid;place-items:center;font-weight:900;font-size:1.5rem;color:#04211c;border-radius:16px;background:linear-gradient(145deg,#5eead4,#14b8a6);box-shadow:0 0 28px rgba(45,212,191,.5)}
+h1{margin:0;font-size:1.45rem} .sub{color:#99f6e4;font-size:.85rem}
+#status{font-size:.85rem;color:#99f6e4}#status::before{content:"● ";color:#34d399}
+main{flex:1;overflow-y:auto;padding:10px 14px}
+.card{background:rgba(255,255,255,.07);border:1px solid rgba(94,234,212,.22);border-radius:22px;padding:16px;margin:10px 0;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.hero{background:linear-gradient(145deg,rgba(20,184,166,.35),rgba(255,255,255,.06))}
+.hero h2{margin:0 0 6px;font-size:1.3rem}.hero p{margin:0;color:#ccfbf1;line-height:1.6}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}
+.stat{background:rgba(0,0,0,.25);border-radius:16px;padding:12px;text-align:center}
+.stat b{font-size:1.5rem;display:block;color:#5eead4}.stat span{font-size:.78rem;color:#ccfbf1}
+h3{margin:4px 0 12px;font-size:1.05rem}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.big{border:1px solid rgba(94,234,212,.3);background:rgba(20,184,166,.14);color:#eaf6f3;border-radius:18px;padding:16px 12px;text-align:left;font-size:1rem;font-weight:700;line-height:1.45;min-height:76px}
+.big small{display:block;font-weight:400;color:#99f6e4;font-size:.8rem;margin-top:4px}
+.big:active{background:rgba(20,184,166,.4)}
+.steps{margin:0;padding-left:22px;line-height:1.9;color:#ccfbf1}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.pill{border:1px solid rgba(94,234,212,.35);border-radius:999px;padding:9px 14px;background:rgba(20,184,166,.12);color:#ccfbf1;font-weight:600}
+.item{display:flex;justify-content:space-between;gap:10px;align-items:center;background:rgba(0,0,0,.22);border-radius:14px;padding:11px 12px;margin:8px 0;line-height:1.5}
+.item button{border:0;border-radius:999px;padding:7px 12px;background:#14b8a6;color:#04211c;font-weight:800;flex:0 0 auto}
+.empty{color:#8fb8b0}
+#chat{display:flex;flex-direction:column;gap:10px;padding:6px 0}
+.msg{max-width:88%;padding:12px 16px;border-radius:20px;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere;box-shadow:0 4px 18px rgba(0,0,0,.35)}
+.user{align-self:flex-end;color:#04211c;font-weight:600;border-bottom-right-radius:6px;background:linear-gradient(145deg,#5eead4,#2dd4bf)}
+.ai{align-self:flex-start;border-bottom-left-radius:6px;background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.12)}
+.fb{align-self:flex-start}.fb button{border:0;background:none;font-size:1.05rem}
+form{display:flex;gap:8px;padding:10px;margin:0 10px 12px;border-radius:28px;background:rgba(255,255,255,.09);border:1px solid rgba(94,234,212,.35);box-shadow:0 8px 30px rgba(0,0,0,.45)}
+input{flex:1;min-width:0;padding:12px 14px;border:0;outline:0;border-radius:999px;font-size:1rem;background:transparent;color:#fff}
+input::placeholder{color:#8fb8b0}
+form button{border:0;border-radius:999px;padding:0 18px;font-weight:800;color:#04211c;background:linear-gradient(145deg,#5eead4,#14b8a6);min-height:48px}
+#mic{min-width:64px}
+details summary{font-weight:800;cursor:pointer;padding:4px 0}
 </style>
 </head>
 <body>
-<header><h1>Jarvis</h1><div id="status">Ready to help</div></header>
-<div id="bar">
-  <button type="button" onclick="location.href='whatsapp://send'">WhatsApp open</button>
-  <button type="button" onclick="window.open('https://www.youtube.com/@TajElectricalThoraipakkam','_blank')">YouTube channel</button>
-  <button type="button" onclick="window.open('https://studio.youtube.com','_blank')">YouTube Studio</button>
-  <button id="shareBtn" type="button">Reply WhatsApp-la anuppu</button>
-  <button id="undoBtn" type="button">Undo memory</button>
-  <button id="exportBtn" type="button">Backup download</button>
-  <button id="importBtn" type="button">Backup restore</button>
-  <button id="notifyBtn" type="button">Notifications on</button>
-  <button id="clearBtn" type="button">Clear my data</button>
-  <input id="importFile" type="file" accept="application/json" hidden>
-</div>
-<div id="chat"></div>
+<header><div class="logo">J</div><div><h1>Taj Jarvis</h1><div class="sub">Ungal Personal Agent · Taj Electrical</div><div id="status">Ready to help</div></div></header>
+<main id="main">
+  <section class="card hero">
+    <h2 id="greet">Vanakkam Boss 👋</h2>
+    <p id="todayLine">Innaiku velai, bill, customer reply, YouTube tip — ellame inga irundhu start pannunga.</p>
+    <div class="stats">
+      <div class="stat"><b id="statJobs">0</b><span>Jobs pending</span></div>
+      <div class="stat"><b id="statRem">0</b><span>Reminders</span></div>
+      <div class="stat"><b id="statMem">0</b><span>Memory</span></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h3>🤖 Agent Mode — velaiya sollunga, step-step-a seiven</h3>
+    <ol class="steps"><li>Velaiya sollunga / Mic-la pesunga</li><li>Naan plan + rate + message ready pannuven</li><li>Neenga OK sonna, next step pogum</li></ol>
+    <div class="grid" style="margin-top:12px">
+      <button class="big" data-ask="Enakku oru agent plan ready pannu: innaiku velai ellam step step-a sollu">📋 Agent Plan<small>Velai plan ready pannu</small></button>
+      <button class="big" data-ask="Innaiku daily business briefing sollu: pending velai, payment, follow-up, YouTube tip">☀️ Daily Briefing<small>Innaiku summary</small></button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h3>⚡ Quick Velai — oru tap podhum</h3>
+    <div class="grid">
+      <button class="big" data-ask="Customer ku bill ready pannu, details kekka start pannu">🧾 Bill<small>Bill ready pannu</small></button>
+      <button class="big" data-ask="Velai ku quote estimate ready pannu, job details kekka start pannu">💰 Quote / Rate<small>Estimate ready pannu</small></button>
+      <button class="big" data-ask="Customer ku WhatsApp reply draft pannu, customer enna sonnanga nu kelu">💬 Customer Reply<small>WhatsApp reply</small></button>
+      <button class="big" data-ask="Innaiku YouTube Shorts tip idea sollu, electrical plumbing CCTV la onnu">▶️ YouTube Tip<small>Innaiku Shorts idea</small></button>
+      <button class="big" data-ask="Pending payment follow-up message draft pannu">🔔 Follow-up<small>Payment reminder</small></button>
+      <button class="big" data-ask="Customer ku Google review request message draft pannu">⭐ Review<small>Review kekka message</small></button>
+      <button class="big" data-ask="Material list ready pannu, endha velai nu kelu">🔩 Material List<small>Porul list + price</small></button>
+      <button class="big" id="photoBtn">📷 Photo Help<small>Photo anuppi kelu</small></button>
+    </div>
+    <input id="photoFile" type="file" accept="image/*" hidden>
+    <img id="photoPrev" alt="" style="display:none;max-width:100%;border-radius:16px;margin-top:12px">
+  </section>
+
+  <section class="card">
+    <h3>🧰 Jobs Tracker</h3>
+    <div id="jobs"></div>
+    <div class="row"><button class="pill" id="addJobBtn">+ Job add pannu</button></div>
+  </section>
+
+  <section class="card">
+    <h3>⏰ Reminders</h3>
+    <div id="reminders"></div>
+    <div class="row"><button class="pill" id="addRemBtn">+ Reminder add pannu</button></div>
+  </section>
+
+  <section class="card">
+    <h3>🔗 Open pannu</h3>
+    <div class="row">
+      <button class="pill" onclick="location.href='whatsapp://send'">WhatsApp open</button>
+      <button class="pill" onclick="window.open('https://www.youtube.com/@TajElectricalThoraipakkam','_blank')">YouTube channel</button>
+      <button class="pill" onclick="window.open('https://studio.youtube.com','_blank')">YouTube Studio</button>
+      <button class="pill" id="searchBtn">🔍 Google Search</button>
+      <button class="pill" id="shareBtn">Reply WhatsApp-la anuppu</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <details><summary>⚙️ Settings / Backup</summary>
+      <div class="row" style="margin-top:12px">
+        <button class="pill" id="undoBtn">Undo memory</button>
+        <button class="pill" id="exportBtn">Backup download</button>
+        <button class="pill" id="importBtn">Backup restore</button>
+        <button class="pill" id="notifyBtn">Notifications on</button>
+        <button class="pill" id="clearBtn">Clear my data</button>
+      </div>
+    </details>
+    <input id="importFile" type="file" accept="application/json" hidden>
+  </section>
+
+  <div id="chat"></div>
+</main>
 <form id="form">
-  <button id="mic" type="button">Mic</button>
+  <button id="mic" type="button">🎤 Mic</button>
   <input id="text" placeholder="Type / pesunga…" autocomplete="off">
   <button type="submit">Send</button>
 </form>
 <script>
-// Concepts 7/9/10/15/21/24/29 on the phone: memory, preferences, history,
-// feedback and backups live in localStorage (free, private, this phone only).
-const LS = { mem:"jarvis_memory", pref:"jarvis_prefs", hist:"jarvis_history", fb:"jarvis_feedback", pw:"jarvis_pw" };
-const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
-const save = (k, v) => localStorage.setItem(k, JSON.stringify(v));
-let memory = load(LS.mem, []), preferences = load(LS.pref, {}),
-    history = load(LS.hist, []), feedback = load(LS.fb, []);
-let lastUndo = null;
+const LS={mem:"jarvis_memory",pref:"jarvis_prefs",hist:"jarvis_history",fb:"jarvis_feedback",pw:"jarvis_pw",jobs:"jarvis_jobs",rem:"jarvis_reminders"};
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
+const save=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
+let memory=load(LS.mem,[]),preferences=load(LS.pref,{}),history=load(LS.hist,[]),feedback=load(LS.fb,[]),jobs=load(LS.jobs,[]),reminders=load(LS.rem,[]);
+let lastUndo=null;
+const chatEl=document.getElementById("chat"),statusEl=document.getElementById("status"),mainEl=document.getElementById("main");
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
-const chatEl = document.getElementById("chat"), statusEl = document.getElementById("status");
-function addMsg(text, who) {
-  const d = document.createElement("div");
-  d.className = "msg " + who; d.textContent = text; chatEl.appendChild(d);
-  if (who === "ai") { // Concept 29: learning & feedback
-    const f = document.createElement("div"); f.className = "fb";
-    f.innerHTML = '<button aria-label="good">👍</button><button aria-label="bad">👎</button>';
-    f.children[0].onclick = () => { feedback.push({ text, good:true, at:Date.now() }); save(LS.fb, feedback); f.textContent = "Thanks!"; };
-    f.children[1].onclick = () => { feedback.push({ text, good:false, at:Date.now() }); save(LS.fb, feedback); f.textContent = "Seri, note panniten."; };
-    chatEl.appendChild(f);
-  }
-  chatEl.scrollTop = chatEl.scrollHeight;
+function renderDash(){
+  document.getElementById("statJobs").textContent=jobs.filter(j=>!j.done).length;
+  document.getElementById("statRem").textContent=reminders.filter(r=>!r.done).length;
+  document.getElementById("statMem").textContent=memory.length;
+  const h=new Date().getHours();
+  document.getElementById("greet").textContent=(h<12?"Kaalai Vanakkam Boss 👋":h<17?"Vanakkam Boss 👋":"Maalai Vanakkam Boss 👋");
+  document.getElementById("todayLine").textContent=new Date().toLocaleDateString("en-IN",{weekday:"long",day:"numeric",month:"long"})+" · Innaiku velai, bill, customer reply, YouTube tip — ellame inga irundhu start pannunga.";
+  const jl=document.getElementById("jobs");
+  jl.innerHTML=jobs.length?jobs.map((j,i)=>`<div class="item"><span>${j.done?"✅":"🔧"} ${esc(j.text)}${j.amount?" · ₹"+esc(j.amount):""}</span><button data-job="${i}">${j.done?"Undo":"Done"}</button></div>`).join(""):'<p class="empty">Job illa. "+ Job add pannu" tap pannunga, illa chat-la "job add pannu: Karapakkam fan repair" sollunga.</p>';
+  jl.querySelectorAll("[data-job]").forEach(b=>b.onclick=()=>{jobs[+b.dataset.job].done=!jobs[+b.dataset.job].done;save(LS.jobs,jobs);renderDash();});
+  const rl=document.getElementById("reminders");
+  rl.innerHTML=reminders.length?reminders.map((r,i)=>`<div class="item"><span>${r.done?"✅":"⏰"} ${esc(r.text)}${r.when?" · "+esc(r.when):""}</span><button data-rem="${i}">${r.done?"Undo":"Done"}</button></div>`).join(""):'<p class="empty">Reminder illa. "+ Reminder add pannu" tap pannunga.</p>';
+  rl.querySelectorAll("[data-rem]").forEach(b=>b.onclick=()=>{reminders[+b.dataset.rem].done=!reminders[+b.dataset.rem].done;save(LS.rem,reminders);renderDash();});
 }
-history.slice(-20).forEach(m => addMsg(m.content, m.role === "user" ? "user" : "ai"));
+document.getElementById("addJobBtn").onclick=()=>{const t=prompt("Job enna? Eg: Karapakkam fan repair ₹600");if(t){jobs.unshift({text:t,done:false,at:Date.now()});save(LS.jobs,jobs);renderDash();}};
+document.getElementById("addRemBtn").onclick=()=>{const t=prompt("Reminder enna? Eg: Kumar payment ₹600, naalaiku");if(t){reminders.unshift({text:t,done:false,at:Date.now()});save(LS.rem,reminders);renderDash();}};
+document.getElementById("searchBtn").onclick=()=>{const q=prompt("Google-la enna search pannanum?");if(q)window.open("https://www.google.com/search?q="+encodeURIComponent(q),"_blank");};
+document.querySelectorAll("[data-ask]").forEach(b=>b.onclick=()=>send(b.dataset.ask));
+const photoFile=document.getElementById("photoFile");
+document.getElementById("photoBtn").onclick=()=>photoFile.click();
+photoFile.onchange=()=>{const f=photoFile.files[0];if(!f)return;const img=document.getElementById("photoPrev");img.src=URL.createObjectURL(f);img.style.display="block";
+  send("Photo paathiten nu vechuko. Indha photo pathi enna theriyanum nu kelu, apram material / problem kandupudikka help pannu. Photo name: "+f.name);};
 
-function applyActions(actions) {
-  for (const a of actions || []) {
-    if (a.type === "save_memory") {
-      lastUndo = { type:"save_memory", text:a.text };
-      memory.push({ id: Date.now()+"", text:a.text }); save(LS.mem, memory);
-      statusEl.textContent = "Memory saved: " + a.text;
-    } else if (a.type === "save_preference") {
-      preferences[a.key] = a.value; save(LS.pref, preferences);
-      statusEl.textContent = "Preference saved";
-    } else if (a.type === "forget_memory") {
-      // Concept 14: human collaboration — confirm before deleting.
-      if (confirm("Forget memories matching: " + a.query + " ?")) {
-        lastUndo = { type:"forget_memory", removed: memory.filter(m => m.text.toLowerCase().includes(a.query.toLowerCase())) };
-        memory = memory.filter(m => !m.text.toLowerCase().includes(a.query.toLowerCase()));
-        save(LS.mem, memory); statusEl.textContent = "Forgotten";
-      }
-    }
+function addMsg(text,who){
+  const d=document.createElement("div");d.className="msg "+who;d.textContent=text;chatEl.appendChild(d);
+  if(who==="ai"){const f=document.createElement("div");f.className="fb";
+    f.innerHTML='<button aria-label="good">👍</button><button aria-label="bad">👎</button>';
+    f.children[0].onclick=()=>{feedback.push({text,good:true,at:Date.now()});save(LS.fb,feedback);f.textContent="Thanks!";};
+    f.children[1].onclick=()=>{feedback.push({text,good:false,at:Date.now()});save(LS.fb,feedback);f.textContent="Seri, note panniten.";};
+    chatEl.appendChild(f);}
+  mainEl.scrollTop=mainEl.scrollHeight;
+}
+history.slice(-20).forEach(m=>addMsg(m.content,m.role==="user"?"user":"ai"));
+renderDash();
+
+function applyActions(actions){
+  for(const a of actions||[]){
+    if(a.type==="save_memory"){lastUndo={type:"save_memory",text:a.text};memory.push({id:Date.now()+"",text:a.text});save(LS.mem,memory);statusEl.textContent="Memory saved: "+a.text;}
+    else if(a.type==="save_preference"){preferences[a.key]=a.value;save(LS.pref,preferences);statusEl.textContent="Preference saved";}
+    else if(a.type==="add_job"){jobs.unshift({text:a.text,amount:a.amount||"",done:false,at:Date.now()});save(LS.jobs,jobs);statusEl.textContent="Job added";}
+    else if(a.type==="add_reminder"){reminders.unshift({text:a.text,when:a.when||"",done:false,at:Date.now()});save(LS.rem,reminders);statusEl.textContent="Reminder added";}
+    else if(a.type==="forget_memory"){
+      if(confirm("Forget memories matching: "+a.query+" ?")){
+        lastUndo={type:"forget_memory",removed:memory.filter(m=>m.text.toLowerCase().includes(a.query.toLowerCase()))};
+        memory=memory.filter(m=>!m.text.toLowerCase().includes(a.query.toLowerCase()));
+        save(LS.mem,memory);statusEl.textContent="Forgotten";}}
   }
+  renderDash();
 }
 
-async function send(message) {
-  addMsg(message, "user");
-  statusEl.textContent = "Thinking…";
-  let pw = localStorage.getItem(LS.pw);
-  if (!pw) { pw = prompt("App password"); if (pw) localStorage.setItem(LS.pw, pw); }
-  try {
-    const res = await fetch("/api/chat", {
-      method:"POST",
-      headers:{ "Content-Type":"application/json", "x-app-password": pw || "" },
-      // Faster replies: send only last 6 history items (server caps too).
-      body: JSON.stringify({ message, history: history.slice(-6), memory, preferences }),
-    });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.error || "error");
-    applyActions(data.actions);
-    addMsg(data.reply, "ai");
-    history.push({ role:"user", content:message }, { role:"assistant", content:data.reply });
-    history = history.slice(-50); save(LS.hist, history);
-    statusEl.textContent = "Ready · " + (data.skill || "general");
+async function send(message){
+  addMsg(message,"user");statusEl.textContent="Thinking…";
+  let pw=localStorage.getItem(LS.pw);
+  if(!pw){pw=prompt("App password");if(pw)localStorage.setItem(LS.pw,pw);}
+  try{
+    const res=await fetch("/api/chat",{method:"POST",
+      headers:{"Content-Type":"application/json","x-app-password":pw||""},
+      body:JSON.stringify({message,history:history.slice(-6),memory,preferences,
+        jobs:jobs.filter(j=>!j.done).slice(0,10),reminders:reminders.filter(r=>!r.done).slice(0,10)})});
+    const data=await res.json();
+    if(!res.ok)throw new Error(data.error||"error");
+    applyActions(data.actions);addMsg(data.reply,"ai");
+    history.push({role:"user",content:message},{role:"assistant",content:data.reply});
+    history=history.slice(-50);save(LS.hist,history);
+    statusEl.textContent="Ready · "+(data.skill||"general");
     speak(data.reply);
-    if (Notification?.permission === "granted" && document.hidden) new Notification("Jarvis reply ready");
-  } catch (e) {
-    if (String(e.message).includes("password")) localStorage.removeItem(LS.pw);
-    addMsg("Error: " + e.message, "ai"); statusEl.textContent = "Error";
+    if(window.Notification&&Notification.permission==="granted"&&document.hidden)new Notification("Jarvis reply ready");
+  }catch(e){
+    if(String(e.message).includes("password"))localStorage.removeItem(LS.pw);
+    addMsg("Error: "+e.message,"ai");statusEl.textContent="Error";
   }
 }
+document.getElementById("form").onsubmit=e=>{e.preventDefault();const t=document.getElementById("text");if(t.value.trim()){send(t.value.trim());t.value="";}};
 
-document.getElementById("form").onsubmit = (e) => {
-  e.preventDefault();
-  const t = document.getElementById("text");
-  if (t.value.trim()) { send(t.value.trim()); t.value = ""; }
-};
-
-// Tamil voice in/out (kept from original app)
-let handsFree=false, recog=null;
-function speak(text) {
-  try {
-    const clean = text.replace(/[*#`_>]/g, "").replace(/[\u{1F300}-\u{1FAFF}]/gu, "");
-    const u = new SpeechSynthesisUtterance(clean); u.lang = "ta-IN";
-    u.onend = () => { if (handsFree) setTimeout(listen, 400); };
-    speechSynthesis.cancel(); speechSynthesis.speak(u);
-  } catch { if (handsFree) setTimeout(listen, 400); }
+// Tamil voice in/out — hands-free + streaming interim (unchanged behaviour)
+let handsFree=false,recog=null;
+function speak(text){
+  try{const clean=text.replace(/[*#`_>]/g,"").replace(/[\u{1F300}-\u{1FAFF}]/gu,"");
+    const u=new SpeechSynthesisUtterance(clean);u.lang="ta-IN";
+    u.onend=()=>{if(handsFree)setTimeout(listen,400);};
+    speechSynthesis.cancel();speechSynthesis.speak(u);
+  }catch{if(handsFree)setTimeout(listen,400);}
 }
 function listen(){
-  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!SR) return alert("Voice not supported in this browser");
-  recog = new SR(); recog.lang = "ta-IN"; recog.interimResults = true; let finalText="";
-  recog.onresult = (e) => { let t=""; for (const r of e.results) t += r[0].transcript;
-    statusEl.textContent = t; if (!e.results[e.results.length-1].isFinal) return; finalText=t;
-    if (/niruthu|stop|mudichidu/i.test(t)) { handsFree=false; statusEl.textContent="Stopped"; return; }
-    send(t); };
-  recog.onerror = () => { if (handsFree) setTimeout(listen, 800); };
-  try { recog.start(); statusEl.textContent = "Listening… pesunga"; } catch {}
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR)return alert("Voice not supported in this browser");
+  recog=new SR();recog.lang="ta-IN";recog.interimResults=true;
+  recog.onresult=e=>{let t="";for(const r of e.results)t+=r[0].transcript;
+    statusEl.textContent=t;if(!e.results[e.results.length-1].isFinal)return;
+    if(/niruthu|stop|mudichidu/i.test(t)){handsFree=false;statusEl.textContent="Stopped";document.getElementById("mic").textContent="🎤 Mic";return;}
+    send(t);};
+  recog.onerror=()=>{if(handsFree)setTimeout(listen,800);};
+  try{recog.start();statusEl.textContent="Listening… pesunga";}catch{}
 }
-document.getElementById("mic").onclick = () => {
-  handsFree = !handsFree;
-  document.getElementById("mic").textContent = handsFree ? "Stop" : "Mic";
-  if (handsFree) listen(); else { try{recog&&recog.stop()}catch{} speechSynthesis.cancel(); statusEl.textContent="Stopped"; }
+document.getElementById("mic").onclick=()=>{
+  handsFree=!handsFree;
+  document.getElementById("mic").textContent=handsFree?"⏹ Stop":"🎤 Mic";
+  if(handsFree)listen();else{try{recog&&recog.stop()}catch{}speechSynthesis.cancel();statusEl.textContent="Stopped";}
 };
 
-// Concept 24: backup & undo
-document.getElementById("undoBtn").onclick = () => {
-  if (!lastUndo) return alert("Nothing to undo");
-  if (lastUndo.type === "save_memory") memory = memory.filter(m => m.text !== lastUndo.text);
-  if (lastUndo.type === "forget_memory") memory = memory.concat(lastUndo.removed);
-  save(LS.mem, memory); lastUndo = null; statusEl.textContent = "Undone";
+document.getElementById("undoBtn").onclick=()=>{
+  if(!lastUndo)return alert("Nothing to undo");
+  if(lastUndo.type==="save_memory")memory=memory.filter(m=>m.text!==lastUndo.text);
+  if(lastUndo.type==="forget_memory")memory=memory.concat(lastUndo.removed);
+  save(LS.mem,memory);lastUndo=null;statusEl.textContent="Undone";renderDash();
 };
-document.getElementById("exportBtn").onclick = () => {
-  const blob = new Blob([JSON.stringify({ memory, preferences, history, feedback }, null, 2)], { type:"application/json" });
-  const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
-  a.download = "jarvis-backup.json"; a.click();
+document.getElementById("exportBtn").onclick=()=>{
+  const blob=new Blob([JSON.stringify({memory,preferences,history,feedback,jobs,reminders},null,2)],{type:"application/json"});
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="jarvis-backup.json";a.click();
 };
-const importFile = document.getElementById("importFile");
-document.getElementById("importBtn").onclick = () => importFile.click();
-importFile.onchange = async () => {
-  const data = JSON.parse(await importFile.files[0].text());
-  memory = data.memory || []; preferences = data.preferences || {};
-  history = data.history || []; feedback = data.feedback || [];
-  save(LS.mem, memory); save(LS.pref, preferences); save(LS.hist, history); save(LS.fb, feedback);
-  alert("Backup restored");
+const importFile=document.getElementById("importFile");
+document.getElementById("importBtn").onclick=()=>importFile.click();
+importFile.onchange=async()=>{
+  const data=JSON.parse(await importFile.files[0].text());
+  memory=data.memory||[];preferences=data.preferences||{};history=data.history||[];feedback=data.feedback||[];jobs=data.jobs||[];reminders=data.reminders||[];
+  save(LS.mem,memory);save(LS.pref,preferences);save(LS.hist,history);save(LS.fb,feedback);save(LS.jobs,jobs);save(LS.rem,reminders);
+  renderDash();alert("Backup restored");
 };
-// Concept 15: notifications (browser permission, user choice)
-document.getElementById("shareBtn").onclick = () => {
-  const last = [...history].reverse().find(m => m.role === "assistant");
-  const text = last ? last.content : "";
-  location.href = "https://wa.me/?text=" + encodeURIComponent(text);
+document.getElementById("shareBtn").onclick=()=>{
+  const last=[...history].reverse().find(m=>m.role==="assistant");
+  location.href="https://wa.me/?text="+encodeURIComponent(last?last.content:"");
 };
-document.getElementById("notifyBtn").onclick = async () => {
-  if (!("Notification" in window)) return alert("Notifications not supported");
-  alert("Permission: " + await Notification.requestPermission());
+document.getElementById("notifyBtn").onclick=async()=>{
+  if(!("Notification" in window))return alert("Notifications not supported");
+  alert("Permission: "+await Notification.requestPermission());
 };
-// Concept 21: data privacy — clear everything on this phone
-document.getElementById("clearBtn").onclick = () => {
-  if (!confirm("Clear memory, history, preferences on this phone?")) return;
-  Object.values(LS).forEach(k => localStorage.removeItem(k));
-  memory = []; preferences = []; history = []; feedback = [];
-  chatEl.innerHTML = ""; statusEl.textContent = "Cleared";
+document.getElementById("clearBtn").onclick=()=>{
+  if(!confirm("Clear memory, history, jobs, reminders on this phone?"))return;
+  Object.values(LS).forEach(k=>localStorage.removeItem(k));
+  memory=[];preferences=[];history=[];feedback=[];jobs=[];reminders=[];
+  chatEl.innerHTML="";statusEl.textContent="Cleared";renderDash();
 };
 </script>
 </body>
