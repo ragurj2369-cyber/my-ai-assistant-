@@ -25,6 +25,10 @@ const TOOLS = [
   { type: "function", function: { name: "bill_text", description: "Make clean printable bill text: customer, work, material, labour, visiting (default 100).", parameters: { type: "object", properties: { customer: { type: "string" }, work: { type: "string" }, material: { type: "number" }, labour: { type: "number" }, visiting: { type: "number" } }, required: ["work"] } } },
   { type: "function", function: { name: "whatsapp_link", description: "Make wa.me link to send a quote/message to a customer phone (10 digit India).", parameters: { type: "object", properties: { phone: { type: "string" }, message: { type: "string" } }, required: ["message"] } } },
   { type: "function", function: { name: "quote_calculator", description: "Calculate a job quote total.", parameters: { type: "object", properties: { items: { type: "array", items: { type: "object", properties: { name: { type: "string" }, qty: { type: "number" }, materialPrice: { type: "number" }, labour: { type: "number" } }, required: ["name"] } } }, required: ["items"] } } },
+  { type: "function", function: { name: "browser_search_links", description: "Make browser search links (Google, YouTube, Maps) for a query. Links only, no live browsing.", parameters: { type: "object", properties: { query: { type: "string" } }, required: ["query"] } } },
+  { type: "function", function: { name: "email_draft", description: "Draft an email and make a mailto link user taps to open mail app. Does NOT send email.", parameters: { type: "object", properties: { to: { type: "string" }, subject: { type: "string" }, body: { type: "string" } }, required: ["subject", "body"] } } },
+  { type: "function", function: { name: "calendar_event", description: "Make Google Calendar link + .ics file content for an event. start like 2027-01-02 10:00 (IST) or ISO. durationMinutes default 60.", parameters: { type: "object", properties: { title: { type: "string" }, start: { type: "string" }, durationMinutes: { type: "number" }, details: { type: "string" }, location: { type: "string" } }, required: ["title", "start"] } } },
+  { type: "function", function: { name: "schedule_reminder", description: "Schedule a phone reminder notification. Give text and either at (2027-01-02 10:00 IST / ISO) or minutesFromNow.", parameters: { type: "object", properties: { text: { type: "string" }, at: { type: "string" }, minutesFromNow: { type: "number" } }, required: ["text"] } } },
 ];
 
 function quoteCalculator(items) {
@@ -97,6 +101,67 @@ function whatsappLink(phone, message) {
   return base + "?text=" + encodeURIComponent(String(message || "").slice(0, 1000));
 }
 
+function browserSearchLinks(query) {
+  const q = String(query || "").trim().slice(0, 200);
+  if (!q) return { error: "query missing" };
+  const e = encodeURIComponent(q);
+  return { query: q, google: "https://www.google.com/search?q=" + e,
+    youtube: "https://www.youtube.com/results?search_query=" + e,
+    maps: "https://www.google.com/maps/search/" + e,
+    note: "Links mattum dhaan, live browsing illa. Tap panni paarunga." };
+}
+function emailDraft(a) {
+  const to = String(a.to || "").trim().slice(0, 120);
+  if (to && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) return { error: "email address sari illa" };
+  const subject = String(a.subject || "").trim().slice(0, 150);
+  const body = String(a.body || "").trim().slice(0, 1500);
+  if (!subject || !body) return { error: "subject + body venum" };
+  const mailto = "mailto:" + encodeURIComponent(to) + "?subject=" + encodeURIComponent(subject) + "&body=" + encodeURIComponent(body);
+  return { to, subject, body, mailto, note: "Email draft ready. Link tap panna mail app open aagum, neenga dhaan Send pannanum." };
+}
+// Parse "2027-01-02 10:00" / "2027-01-02T10:00" as IST, or full ISO with tz.
+function parseWhen(s) {
+  const raw = String(s || "").trim();
+  if (!raw) return null;
+  let d;
+  if (/^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}(:\d{2})?$/.test(raw)) d = new Date(raw.replace(" ", "T") + "+05:30");
+  else if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) d = new Date(raw + "T09:00:00+05:30");
+  else d = new Date(raw);
+  return isNaN(d) ? null : d;
+}
+const icsStamp = (d) => d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+const icsEsc = (s) => String(s || "").replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\n/g, "\\n").slice(0, 500);
+function calendarEvent(a) {
+  const title = String(a.title || "").trim().slice(0, 120);
+  const start = parseWhen(a.start);
+  if (!title || !start) return { error: "title + start date/time venum, eg: 2027-01-02 10:00" };
+  const mins = Math.min(24 * 60, Math.max(5, Number(a.durationMinutes) || 60));
+  const end = new Date(start.getTime() + mins * 60000);
+  const details = String(a.details || "").slice(0, 500), location = String(a.location || "").slice(0, 200);
+  const google = "https://calendar.google.com/calendar/render?action=TEMPLATE&text=" + encodeURIComponent(title) +
+    "&dates=" + icsStamp(start) + "/" + icsStamp(end) +
+    (details ? "&details=" + encodeURIComponent(details) : "") +
+    (location ? "&location=" + encodeURIComponent(location) : "");
+  const ics = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Taj Jarvis//EN", "BEGIN:VEVENT",
+    "UID:" + start.getTime() + "@taj-jarvis", "DTSTAMP:" + icsStamp(new Date()),
+    "DTSTART:" + icsStamp(start), "DTEND:" + icsStamp(end),
+    "SUMMARY:" + icsEsc(title),
+    ...(details ? ["DESCRIPTION:" + icsEsc(details)] : []),
+    ...(location ? ["LOCATION:" + icsEsc(location)] : []),
+    "END:VEVENT", "END:VCALENDAR"].join("\r\n");
+  return { title, startIST: dateTimeIST(start), googleCalendar: google, ics,
+    note: "Google Calendar link tap pannunga, illa .ics file download panni open pannunga." };
+}
+function scheduleReminder(a, now = Date.now()) {
+  const text = String(a.text || "").trim().slice(0, 300);
+  if (!text) return { error: "reminder text venum" };
+  let at = null;
+  if (a.minutesFromNow) at = now + Math.max(1, Number(a.minutesFromNow)) * 60000;
+  else { const d = parseWhen(a.at); if (d) at = d.getTime(); }
+  if (!at || at <= now) return { error: "future time venum, eg: 2027-01-02 10:00 illa minutesFromNow" };
+  return { text, at, whenIST: dateTimeIST(new Date(at)) };
+}
+
 // Returns { result: string for the model, action?: object for the phone }
 async function executeTool(name, args, ctx) {
   args = args || {};
@@ -157,7 +222,8 @@ async function executeTool(name, args, ctx) {
     case "web_search_link": {
       const q = String(args.query || "").trim().slice(0, 200);
       if (!q) return { result: "query missing" };
-      return { result: "Google search link: https://www.google.com/search?q=" + encodeURIComponent(q) };
+      const url = "https://www.google.com/search?q=" + encodeURIComponent(q);
+      return { result: "Google search open aagum: " + url, action: { type: "open_url", url, label: "Google search: " + q } };
     }
     case "calculator": return { result: JSON.stringify(calculate(args.expression)) };
     case "unit_convert": return { result: JSON.stringify(unitConvert(args.value, args.from, args.to)) };
@@ -175,7 +241,31 @@ async function executeTool(name, args, ctx) {
       return { result: "customer added: " + name, action: { type: "add_customer", name, area, phone } };
     }
     case "bill_text": return { result: billText(args) };
-    case "whatsapp_link": return { result: "WhatsApp link: " + whatsappLink(args.phone, args.message) };
+    case "whatsapp_link": {
+      const url = whatsappLink(args.phone, args.message);
+      return { result: "WhatsApp open aagum: " + url, action: { type: "open_url", url, label: "WhatsApp open pannu" } };
+    }
+    case "browser_search_links": {
+      const out = browserSearchLinks(args.query);
+      if (out.error) return { result: out.error };
+      return { result: JSON.stringify(out), action: { type: "open_url", url: out.google, label: "Google search: " + out.query } };
+    }
+    case "email_draft": {
+      const out = emailDraft(args);
+      if (out.error) return { result: out.error };
+      return { result: JSON.stringify(out), action: { type: "open_url", url: out.mailto, label: "Email app open pannu" } };
+    }
+    case "calendar_event": {
+      const out = calendarEvent(args);
+      if (out.error) return { result: out.error };
+      return { result: JSON.stringify(out), action: { type: "open_url", url: out.googleCalendar, label: "Calendar-la add pannu", ics: out.ics, filename: "jarvis-event.ics" } };
+    }
+    case "schedule_reminder": {
+      const out = scheduleReminder(args);
+      if (out.error) return { result: out.error };
+      return { result: "reminder schedule aachu: " + out.text + " · " + out.whenIST,
+        action: { type: "add_reminder", text: out.text, when: out.whenIST, at: out.at } };
+    }
     case "quote_calculator":
       return { result: JSON.stringify(quoteCalculator(args.items)) };
     default:
@@ -183,4 +273,4 @@ async function executeTool(name, args, ctx) {
   }
 }
 
-module.exports = { TOOLS, executeTool, quoteCalculator, calculate, unitConvert, dateTimeIST, billText, whatsappLink };
+module.exports = { TOOLS, executeTool, quoteCalculator, calculate, unitConvert, dateTimeIST, billText, whatsappLink, browserSearchLinks, emailDraft, calendarEvent, scheduleReminder, parseWhen };

@@ -14,7 +14,7 @@ Money amounts: always also write digits, e.g. ₹6,500.
 Tools: read_notes (business notes), recall_memory, save_memory (when user
 says remember/note this, or shares a lasting fact), forget_memory,
 save_preference, quote_calculator (for job estimates with numbers),
-add_job (customer job pending), add_reminder, daily_briefing (today summary), task_plan (agent plan steps), web_search_link (Google search link only, no live browsing), calculator (sums), unit_convert (inch/mm/feet/hp), date_time (IST time/date), add_expense (selavu), add_customer, bill_text, whatsapp_link (quote anuppa link), github_commit (ONLY when user explicitly asks to upload/commit code to GitHub;
+add_job (customer job pending), add_reminder, daily_briefing (today summary), task_plan (agent plan steps), web_search_link (Google search link only, no live browsing), calculator (sums), unit_convert (inch/mm/feet/hp), date_time (IST time/date), add_expense (selavu), add_customer, bill_text, whatsapp_link (quote anuppa link, auto open), browser_search_links (Google/YouTube/Maps links, Google auto open — links only, no live browsing), email_draft (mailto draft, user taps Send), calendar_event (Google Calendar link + .ics), schedule_reminder (phone notification at time), github_commit (ONLY when user explicitly asks to upload/commit code to GitHub;
 write the full file yourself, then commit it and report the result).`;
 
 const SKILLS = {
@@ -57,12 +57,13 @@ like, subscribe for daily updates, comment doubts.`,
   planner: { name: "Agent planner skill", match: /(agent plan|plan ready|step step|plan pannu|eppadi seiv|திட்டம்)/i, prompt: `SKILL: agent planner. Break goal into small ordered steps, use task_plan tool, give NEXT one action first, ask OK before big/paid steps. Tanglish, short.` },
   briefing: { name: "Daily briefing skill", match: /(daily briefing|innaiku briefing|today briefing|kaalai summary|briefing sollu)/i, prompt: `SKILL: daily briefing. Use daily_briefing tool. Tell pending jobs, reminders, payment follow-ups, one YouTube tip idea. Short Tanglish, amounts in digits.` },
   jobtracker: { name: "Job tracker skill", match: /(job add|velai add|new job|job tracker|reminder add|remind me|nyabaga paduthu)/i, prompt: `SKILL: job/reminder tracker. Use add_job or add_reminder tool with exact text/amount/when user gave. Confirm saved in one line.` },
-  handtools: { name: "Hand tools skill", match: /(calculate|calculator|kanakku|convert|inch|feet|selavu|expense|customer add|time enna|date enna|innaiku date|bill print|கணக்கு|செலவு)/i, prompt: `SKILL: hand tools. Use calculator for sums (never mental math), unit_convert for inch/mm/feet/hp/kg, date_time for IST date/time, add_expense for selavu with amount, add_customer for new customer, bill_text for bill, whatsapp_link for sending quote. Confirm saved in one line, amounts in digits ₹.` },
+  handtools: { name: "Hand tools skill", match: /(calculate|calculator|kanakku|convert|inch|feet|selavu|expense|customer add|time enna|date enna|innaiku date|bill print|email|calendar|search pannu|google search|schedule|கணக்கு|செலவு|மின்னஞ்சல்)/i, prompt: `SKILL: hand tools. Use calculator for sums (never mental math), unit_convert, date_time, add_expense, add_customer, bill_text, whatsapp_link, browser_search_links for search/open requests (link auto opens on phone; say links only, no live browsing), email_draft for email (draft only, user taps Send), calendar_event for event/date add, schedule_reminder for timed reminder. Do the action with tool, do not just explain. Confirm in one line, amounts in digits ₹.` },
+  code: { name: "Code writing skill", match: /(code ezhudhu|code write|code create|script ezhudhu|program ezhudhu|github.*(upload|commit|push)|upload.*github|கோடு)/i, prompt: `SKILL: code writing. Write complete working code yourself in reply (or file content for github_commit). If user asks upload/commit/GitHub, use github_commit with full file content and exact path. If tool says GITHUB_TOKEN not set, tell plainly: code ready, auto upload-ku Vercel env-la GITHUB_TOKEN (fine-grained, this repo Contents read/write) one-time set pannanum, token chat-la anuppa koodadhu. Never invent commit success.` },
   general: { name: "General assistant", match: null, prompt: "" },
 };
 
 function routeSkill(message) {
-  for (const key of ["handtools","planner","briefing","jobtracker","whatsapp_auto","bill","record","followup","review","material","safety","warranty","amc","complaint","translate","summary","quote","customer","tip"]) {
+  for (const key of ["code","handtools","planner","briefing","jobtracker","whatsapp_auto","bill","record","followup","review","material","safety","warranty","amc","complaint","translate","summary","quote","customer","tip"]) {
     if (SKILLS[key].match.test(message || "")) return key;
   }
   return "general";

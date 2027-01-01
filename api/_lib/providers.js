@@ -102,4 +102,34 @@ async function askBrain(system, chat, ctx, env = process.env, toolset) {
   throw lastError || new Error("all providers failed");
 }
 
-module.exports = { askBrain, runOpenAIStyle, runGemini, TIMEOUTS_MS };
+// Photo vision via existing GEMINI_API_KEY (no new paid key). Gemini
+// Flash models accept inline image parts. Honest failure if key/model
+// cannot do vision — caller tells user plainly.
+async function askGeminiVision(system, message, image, env = process.env) {
+  if (!env.GEMINI_API_KEY) throw new Error("GEMINI_API_KEY not set");
+  const model = env.GEMINI_MODEL || "gemini-3.5-flash-lite";
+  const res = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+    {
+      method: "POST",
+      signal: AbortSignal.timeout(20000),
+      headers: { "Content-Type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: system + "\nUser sent a photo. Describe what you actually see: part/material/problem, size clues, next check. Never invent details not visible. Tamil/Tanglish, short." }] },
+        contents: [{ role: "user", parts: [
+          { inlineData: { mimeType: image.mime, data: image.data } },
+          { text: message || "Indha photo-la enna irukku? Material/problem sollu." },
+        ] }],
+        generationConfig: { maxOutputTokens: LIMITS.maxOutputTokens, temperature: 0.3 },
+      }),
+    }
+  );
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error("Gemini vision unavailable " + res.status);
+  const text = data.candidates?.[0]?.content?.parts?.map((p) => p.text).join("");
+  const reply = validateOutput(text);
+  if (!reply) throw new Error("Gemini vision empty");
+  return { reply, actions: [], provider: "gemini-vision" };
+}
+
+module.exports = { askBrain, runOpenAIStyle, runGemini, askGeminiVision, TIMEOUTS_MS };

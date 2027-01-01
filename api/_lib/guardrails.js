@@ -75,4 +75,17 @@ function validateOutput(text) {
   return out || null;
 }
 
-module.exports = { LIMITS, killSwitchOn, passwordOk, rateLimited, validateInput, cleanHistory, cleanMemory, validateOutput };
+// Photo vision input: base64 image from phone (frontend downscales first).
+// Cap keeps Vercel body small; mime allowlist only.
+const IMAGE_MIMES = ["image/jpeg", "image/png", "image/webp"];
+const MAX_IMAGE_B64 = 1500000; // ~1.1 MB binary
+function cleanImage(image) {
+  if (!image) return null;
+  const mime = String(image.mime || "").toLowerCase();
+  const data = String(image.data || "").replace(/^data:[^,]+,/, "");
+  if (!IMAGE_MIMES.includes(mime)) return { error: "photo type sari illa (jpg/png/webp)" };
+  if (!data || data.length > MAX_IMAGE_B64 || !/^[A-Za-z0-9+/=]+$/.test(data)) return { error: "photo romba perusu, chinna photo anuppunga" };
+  return { mime, data };
+}
+
+module.exports = { LIMITS, killSwitchOn, passwordOk, rateLimited, validateInput, cleanHistory, cleanMemory, validateOutput, cleanImage, MAX_IMAGE_B64 };
