@@ -16,7 +16,12 @@ module.exports = async (req, res) => {
     logEvent("kill_switch", { requestId });
     return res.status(503).json({ error: "Assistant is switched off (kill switch)." });
   }
-  // No app password (user request 2027-01-01). Rate limit + kill switch remain.
+  const appPassword = process.env.APP_PASSWORD || process.env.app_password;
+  if (!appPassword) return res.status(500).json({ error: "APP_PASSWORD not set in Vercel env vars" });
+  if (!passwordOk(req.headers["x-app-password"], appPassword)) {
+    logEvent("bad_password", { requestId });
+    return res.status(401).json({ error: "Wrong app password" });
+  }
   const ip = String(req.headers["x-forwarded-for"] || "unknown").split(",")[0].trim();
   if (rateLimited(ip)) return res.status(429).json({ error: "Too many messages, wait 1 minute" });
 
