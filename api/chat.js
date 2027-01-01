@@ -63,12 +63,13 @@ module.exports = async (req, res) => {
         return res.status(200).json({ reply: "Photo paaka mudiyala bro — Gemini vision key/model work aagala. Photo preview mattum dhaan ippo. Photo-la enna irukku nu sollunga, naan help panren.", actions: [], skill, provider: "none" });
       }
     } else {
-      out = await askBrain(system, chat, { memory, jobs, reminders, expenses, customers });
+      out = await askBrain(system, chat, { memory, jobs, reminders, expenses, customers, userMessage: message }, process.env, null, { agent: true });
     }
     const { reply, actions, provider } = out;
+    const agentSteps = out.steps || [];
     if (key) setCached(key, { reply, provider, actions });
-    logEvent("chat_ok", { requestId, skill, provider, replyChars: reply.length, actions: actions.length });
-    return res.status(200).json({ reply, actions, skill, provider });
+    logEvent("chat_ok", { requestId, skill, provider, replyChars: reply.length, actions: actions.length, agentSteps: agentSteps.length });
+    return res.status(200).json({ reply, actions, skill, provider, agentSteps });
   } catch (err) {
     logEvent("chat_fail", { requestId, skill, error: String(err.message || err).slice(0, 160) });
     return res.status(503).json({ error: "AI providers unavailable, try again. Check Vercel env keys." });
