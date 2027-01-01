@@ -1,3 +1,11 @@
-நாளைக்கு மூணு மணிக்கு meeting இருக்கு.
-பால் வாங்கணும்.
-வெள்ளிக்கிழமை அம்மாவுக்கு phone பண்ணணும்.
+Business notes — edit this file in GitHub any time, Jarvis reads it.
+Business: Taj Electrical and Plumbing and CCTV Services, Thoraipakkam,
+behind DB Jain College, Chennai 600097.
+Call/WhatsApp: 7200257369. Open 24 hours. Visiting charge: ₹100.
+Arrival: 45 minutes to 1 hour, within about 10 km of Thoraipakkam.
+Payment: Cash and UPI. Material separate unless said otherwise.
+Starting prices: Electrical ₹600, Plumbing ₹600, Fan ₹600,
+CCTV installation ₹750, CCTV repair ₹600, Geyser ₹750.
+Warranty: issue in already-done work, free service one time only,
+customer provides material, ₹100 visiting charge still applies.
+Brands: Hikvision, CP Plus, Dahua, Anchor, Legrand.
