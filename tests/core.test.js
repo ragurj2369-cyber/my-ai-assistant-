@@ -103,3 +103,32 @@ test("agent tools: job, reminder, briefing, plan, search link", async () => {
   assert.equal(routeSkill("job add pannu fan repair"), "jobtracker");
   assert.equal(shouldCache("job add pannu"), false);
 });
+
+test("hand tools: calculator, convert, date, expense, customer, bill, whatsapp", async () => {
+  const { calculate, unitConvert, dateTimeIST, billText, whatsappLink } = require("../api/_lib/tools");
+  assert.equal(calculate("600+250*2").result, 1100);
+  assert.equal(calculate("(1200-100)/2").result, 550);
+  assert.ok(calculate("1/0").error);
+  assert.ok(calculate("process.exit()").error); // no eval
+  assert.equal(unitConvert(1, "inch", "mm").result, 25.4);
+  assert.equal(unitConvert(1, "hp", "watt").result, 745.7);
+  assert.ok(unitConvert(1, "kg", "mm").error);
+  assert.ok(dateTimeIST().includes("IST"));
+  const exp = await executeTool("add_expense", { text: "petrol", amount: 300 }, {});
+  assert.equal(exp.action.type, "add_expense"); assert.equal(exp.action.amount, 300);
+  const cust = await executeTool("add_customer", { name: "Kumar", area: "Karapakkam", phone: "+91 98765 43210" }, {});
+  assert.equal(cust.action.type, "add_customer"); assert.equal(cust.action.phone, "9876543210");
+  assert.ok(billText({ customer: "Kumar", work: "fan repair", material: 200, labour: 600 }).includes("TOTAL: ₹900"));
+  assert.ok(whatsappLink("7200257369", "rate ₹600").startsWith("https://wa.me/917200257369?text="));
+  assert.equal(routeSkill("selavu expense add petrol 300"), "handtools");
+  assert.equal(routeSkill("2 inch convert pannu"), "handtools");
+  assert.equal(shouldCache("innaiku date enna"), false);
+  assert.equal(shouldCache("expense add petrol"), false);
+});
+test("hand tools frontend present + bugs fixed", () => {
+  const fs = require("fs"), path = require("path");
+  const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
+  for (const id of ["calcBtn","convertBtn","billPrintBtn","quoteWaBtn","notesBtn","notifyRemBtn","addExpBtn","addCustBtn","jarvis_expenses","jarvis_customers"]) assert.ok(html.includes(id), id);
+  assert.ok(!html.includes("preferences=[]")); // clear-data bug fixed
+  assert.ok(html.includes("add_expense") && html.includes("add_customer"));
+});
