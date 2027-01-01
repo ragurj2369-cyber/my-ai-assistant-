@@ -11,3 +11,10 @@
 
 ## Hand tools (personal assistant)
 - Calculator (safe, no eval), unit convert, IST date/time, expense tracker, customer list, bill print/PDF, WhatsApp quote link, notes export, reminder notify. No new paid key.
+
+## Browser/email/calendar/photo/schedule + voice auto actions
+- Browser search links (Google/YouTube/Maps, Google auto-open), email draft mailto (user taps Send), calendar Google link + .ics download, schedule reminder notification at time (app open irundha / due check).
+- Photo: preview + downscale + Gemini vision via existing GEMINI_API_KEY; key/model fail-na honest message, preview mattum.
+- Voice/text local commands: "search pannu X", "youtube search X", "maps X", "whatsapp open", "youtube studio open", "call 10digit" — AI wait illama auto open. Tool actions (WhatsApp/email/calendar/search) auto open_url, popup block-na tap link.
+- Code skill: voice-la code ezhudha, GitHub upload-ku github_commit; auto upload-ku Vercel GITHUB_TOKEN one-time venum.
+- Honest limit: other apps/accounts control, live browsing, email auto-send — server/keys illama mudiyaadhu.

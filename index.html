@@ -93,6 +93,10 @@ details summary{font-weight:800;cursor:pointer;padding:4px 0}
       <button class="big" id="quoteWaBtn">💬 Quote WhatsApp<small>Customer ku rate anuppu</small></button>
       <button class="big" id="notesBtn">📝 Notes Export<small>Notes file download</small></button>
       <button class="big" id="notifyRemBtn">🔔 Reminder Notify<small>Pending reminder kaattu</small></button>
+      <button class="big" id="browserBtn">🌐 Browser Search<small>Google / YouTube / Maps open</small></button>
+      <button class="big" id="emailBtn">✉️ Email Draft<small>Mail app open, neenga Send</small></button>
+      <button class="big" id="calendarBtn">📅 Calendar Event<small>Google Calendar / .ics</small></button>
+      <button class="big" id="scheduleBtn">⏰ Schedule Reminder<small>Time-la notification varum</small></button>
     </div>
   </section>
 
@@ -186,8 +190,16 @@ function renderDash(){
   cl.querySelectorAll("[data-call]").forEach(b=>b.onclick=()=>location.href="tel:+91"+customers[+b.dataset.call].phone);
   cl.querySelectorAll("[data-wa]").forEach(b=>b.onclick=()=>location.href="https://wa.me/91"+customers[+b.dataset.wa].phone);
 }
+function checkDueReminders(){
+  const now=Date.now();let changed=false;
+  reminders.forEach(r=>{if(!r.done&&r.at&&!r.notified&&r.at<=now){r.notified=true;changed=true;
+    if(window.Notification&&Notification.permission==="granted")new Notification("⏰ Reminder",{body:r.text});
+    addMsg("⏰ Reminder: "+r.text,"ai");speak("Reminder: "+r.text);}});
+  if(changed){save(LS.rem,reminders);renderDash();}
+}
+setInterval(checkDueReminders,30000);
 document.getElementById("addJobBtn").onclick=()=>{const t=prompt("Job enna? Eg: Karapakkam fan repair ₹600");if(t){jobs.unshift({text:t,done:false,at:Date.now()});save(LS.jobs,jobs);renderDash();}};
-document.getElementById("addRemBtn").onclick=()=>{const t=prompt("Reminder enna? Eg: Kumar payment ₹600, naalaiku");if(t){reminders.unshift({text:t,done:false,at:Date.now()});save(LS.rem,reminders);renderDash();}};
+document.getElementById("addRemBtn").onclick=()=>{const t=prompt("Reminder enna? Eg: Kumar payment ₹600");if(!t)return;const w=prompt("Eppo? Eg: 2027-01-02 10:00 (blank-na time illa)","");const at=w?new Date(w.replace(" ","T")).getTime():0;reminders.unshift({text:t,when:w||"",at:at> Date.now()?at:0,done:false});save(LS.rem,reminders);renderDash();if(at>Date.now())alert("Schedule aachu, time-la notification varum");};
 document.getElementById("searchBtn").onclick=()=>{const q=prompt("Google-la enna search pannanum?");if(q)window.open("https://www.google.com/search?q="+encodeURIComponent(q),"_blank");};
 
 document.getElementById("calcBtn").onclick=()=>{const q=prompt("Kanakku sollunga. Eg: 600+250*2");if(q)send("Calculate pannu: "+q);};
@@ -212,11 +224,20 @@ document.getElementById("notifyRemBtn").onclick=async()=>{
   if(!pending.length)return alert("Pending reminder illa");
   if("Notification" in window&&await Notification.requestPermission()==="granted")pending.slice(0,5).forEach(r=>new Notification("⏰ Reminder",{body:r.text+(r.when?" · "+r.when:"")}));
   alert("Pending reminders:\n"+pending.map(r=>"• "+r.text+(r.when?" ("+r.when+")":"")).join("\n"));};
+document.getElementById("browserBtn").onclick=()=>{const q=prompt("Browser-la enna search/open pannanum?");if(q)send("Browser search pannu: "+q);};
+document.getElementById("emailBtn").onclick=()=>{const to=prompt("Email yaarukku? (blank ok)")||"";const sub=prompt("Subject enna?");if(!sub)return;const body=prompt("Email-la enna ezhudhanum?");if(body)send("Email draft pannu. To: "+to+" Subject: "+sub+" Body: "+body);};
+document.getElementById("calendarBtn").onclick=()=>{const t=prompt("Event enna? Eg: Karapakkam CCTV velai");if(!t)return;const w=prompt("Eppo? Eg: 2027-01-02 10:00");if(w)send("Calendar event add pannu: "+t+" at "+w);};
+document.getElementById("scheduleBtn").onclick=()=>{const t=prompt("Reminder enna?");if(!t)return;const w=prompt("Eppo notification varanum? Eg: 2027-01-02 10:00");if(w)send("Schedule reminder: "+t+" at "+w);};
 document.querySelectorAll("[data-ask]").forEach(b=>b.onclick=()=>send(b.dataset.ask));
 const photoFile=document.getElementById("photoFile");
 document.getElementById("photoBtn").onclick=()=>photoFile.click();
 photoFile.onchange=()=>{const f=photoFile.files[0];if(!f)return;const img=document.getElementById("photoPrev");img.src=URL.createObjectURL(f);img.style.display="block";
-  send("Photo paathiten nu vechuko. Indha photo pathi enna theriyanum nu kelu, apram material / problem kandupudikka help pannu. Photo name: "+f.name);};
+  const q=prompt("Photo pathi enna theriyanum?","Indha photo-la enna irukku? Material / problem sollu")||"Indha photo-la enna irukku?";
+  const im=new Image();im.onload=()=>{const scale=Math.min(1,1024/Math.max(im.width,im.height));
+    const c=document.createElement("canvas");c.width=Math.round(im.width*scale);c.height=Math.round(im.height*scale);
+    c.getContext("2d").drawImage(im,0,0,c.width,c.height);
+    const data=c.toDataURL("image/jpeg",0.8).split(",")[1];
+    send(q,{mime:"image/jpeg",data});};im.onerror=()=>alert("Photo open panna mudiyala");im.src=img.src;};
 
 function addMsg(text,who){
   const d=document.createElement("div");d.className="msg "+who;d.textContent=text;chatEl.appendChild(d);
@@ -230,12 +251,28 @@ function addMsg(text,who){
 history.slice(-20).forEach(m=>addMsg(m.content,m.role==="user"?"user":"ai"));
 renderDash();
 
+function openUrlAction(a){
+  const url=String(a.url||"");
+  if(!/^(https:|mailto:|tel:|whatsapp:|\/)/.test(url))return;
+  const d=document.createElement("div");d.className="msg ai";
+  const link=document.createElement("a");link.href=url;link.textContent="👉 "+(a.label||"Open pannu");
+  link.style.cssText="color:#5eead4;font-weight:800";if(url.startsWith("https:"))link.target="_blank";
+  d.appendChild(link);
+  if(a.ics){const b=document.createElement("button");b.textContent=" .ics download";b.style.marginLeft="10px";
+    b.onclick=()=>{const x=document.createElement("a");x.href=URL.createObjectURL(new Blob([a.ics],{type:"text/calendar"}));x.download=a.filename||"event.ics";x.click();};
+    d.appendChild(b);}
+  chatEl.appendChild(d);mainEl.scrollTop=mainEl.scrollHeight;
+  // Auto-open where safe; popup block-na mela link tap pannunga.
+  if(url.startsWith("mailto:")||url.startsWith("tel:")||url.startsWith("whatsapp:"))location.href=url;
+  else window.open(url,"_blank");
+}
 function applyActions(actions){
   for(const a of actions||[]){
     if(a.type==="save_memory"){lastUndo={type:"save_memory",text:a.text};memory.push({id:Date.now()+"",text:a.text});save(LS.mem,memory);statusEl.textContent="Memory saved: "+a.text;}
     else if(a.type==="save_preference"){preferences[a.key]=a.value;save(LS.pref,preferences);statusEl.textContent="Preference saved";}
     else if(a.type==="add_job"){jobs.unshift({text:a.text,amount:a.amount||"",done:false,at:Date.now()});save(LS.jobs,jobs);statusEl.textContent="Job added";}
-    else if(a.type==="add_reminder"){reminders.unshift({text:a.text,when:a.when||"",done:false,at:Date.now()});save(LS.rem,reminders);statusEl.textContent="Reminder added";}
+    else if(a.type==="add_reminder"){reminders.unshift({text:a.text,when:a.when||"",done:false,at:a.at||0});save(LS.rem,reminders);statusEl.textContent="Reminder added";}
+    else if(a.type==="open_url"){openUrlAction(a);}
     else if(a.type==="add_expense"){expenses.unshift({text:a.text,amount:a.amount,at:Date.now()});save(LS.exp,expenses);statusEl.textContent="Expense added ₹"+a.amount;}
     else if(a.type==="add_customer"){customers.unshift({name:a.name,area:a.area||"",phone:a.phone||"",at:Date.now()});save(LS.cust,customers);statusEl.textContent="Customer added";}
     else if(a.type==="forget_memory"){
@@ -247,14 +284,32 @@ function applyActions(actions){
   renderDash();
 }
 
-async function send(message){
-  addMsg(message,"user");statusEl.textContent="Thinking…";
+function localCommand(message){
+  const m=message.trim(), low=m.toLowerCase();
+  const open=(url,label)=>{addMsg(message,"user");openUrlAction({url,label});addMsg(label+" open panniten bro","ai");speak(label+" open panniten");return true;};
+  let x;
+  if(/^(whatsapp|வாட்ஸ்அப்).*(open|திற)/i.test(m)||/^(open|திற).*whatsapp/i.test(m))return open("whatsapp://send","WhatsApp");
+  if(/youtube studio.*(open|திற)|^(open|திற).*youtube studio/i.test(m))return open("https://studio.youtube.com","YouTube Studio");
+  if(/share (market|marketing).*(open|திற)/i.test(m))return open("/share.html","Share Market Bot");
+  if((x=m.match(/^(?:google\s*)?search\s*(?:pannu|panu|செய்)?\s*[:\-]?\s+(.+)$/i))||(x=m.match(/^(.+?)\s+(?:google\s*)?search\s*(?:pannu|panu)$/i)))
+    return open("https://www.google.com/search?q="+encodeURIComponent(x[1]),"Google search");
+  if((x=m.match(/^youtube\s+(?:search|open)\s*[:\-]?\s+(.+)$/i)))
+    return open("https://www.youtube.com/results?search_query="+encodeURIComponent(x[1]),"YouTube search");
+  if((x=m.match(/^(?:maps?|map-la)\s*[:\-]?\s+(.+)$/i))||(x=m.match(/^(.+?)\s+maps?\s*(?:open|kaattu|kattu)$/i)))
+    return open("https://www.google.com/maps/search/"+encodeURIComponent(x[1]),"Maps");
+  if((x=low.match(/^(?:call|phone)\s*(?:pannu)?\s*[:\-]?\s*(\d{10})$/)))
+    return open("tel:+91"+x[1],"Call");
+  return false;
+}
+async function send(message,image){
+  if(!image&&localCommand(message))return;
+  addMsg(message,"user");statusEl.textContent=image?"Photo paakuren…":"Thinking…";
   let pw=localStorage.getItem(LS.pw);
   if(!pw){pw=prompt("App password");if(pw)localStorage.setItem(LS.pw,pw);}
   try{
     const res=await fetch("/api/chat",{method:"POST",
       headers:{"Content-Type":"application/json","x-app-password":pw||""},
-      body:JSON.stringify({message,history:history.slice(-6),memory,preferences,
+      body:JSON.stringify({message,image:image||undefined,history:history.slice(-6),memory,preferences,
         jobs:jobs.filter(j=>!j.done).slice(0,10),reminders:reminders.filter(r=>!r.done).slice(0,10),expenses:expenses.slice(0,10),customers:customers.slice(0,10)})});
     const data=await res.json();
     if(!res.ok)throw new Error(data.error||"error");
@@ -297,6 +352,7 @@ document.getElementById("mic").onclick=()=>{
   if(handsFree)listen();else{try{recog&&recog.stop()}catch{}speechSynthesis.cancel();statusEl.textContent="Stopped";}
 };
 
+checkDueReminders();
 document.getElementById("undoBtn").onclick=()=>{
   if(!lastUndo)return alert("Nothing to undo");
   if(lastUndo.type==="save_memory")memory=memory.filter(m=>m.text!==lastUndo.text);
