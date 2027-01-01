@@ -29,6 +29,10 @@
 <body>
 <header><h1>Jarvis</h1><div id="status">Ready to help</div></header>
 <div id="bar">
+  <button type="button" onclick="location.href='whatsapp://send'">WhatsApp open</button>
+  <button type="button" onclick="window.open('https://www.youtube.com/@TajElectricalThoraipakkam','_blank')">YouTube channel</button>
+  <button type="button" onclick="window.open('https://studio.youtube.com','_blank')">YouTube Studio</button>
+  <button id="shareBtn" type="button">Reply WhatsApp-la anuppu</button>
   <button id="undoBtn" type="button">Undo memory</button>
   <button id="exportBtn" type="button">Backup download</button>
   <button id="importBtn" type="button">Backup restore</button>
@@ -158,6 +162,11 @@ importFile.onchange = async () => {
   alert("Backup restored");
 };
 // Concept 15: notifications (browser permission, user choice)
+document.getElementById("shareBtn").onclick = () => {
+  const last = [...history].reverse().find(m => m.role === "assistant");
+  const text = last ? last.content : "";
+  location.href = "https://wa.me/?text=" + encodeURIComponent(text);
+};
 document.getElementById("notifyBtn").onclick = async () => {
   if (!("Notification" in window)) return alert("Notifications not supported");
   alert("Permission: " + await Notification.requestPermission());
