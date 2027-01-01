@@ -35,6 +35,7 @@ module.exports = async (req, res) => {
   const preferences = (body.preferences && typeof body.preferences === "object") ? body.preferences : {};
   const cleanList = (v) => Array.isArray(v) ? v.filter(x => x && typeof x.text === "string").slice(0, 10).map(x => ({ text: x.text.slice(0, 300), amount: x.amount || "", when: x.when || "", done: !!x.done })) : [];
   const jobs = cleanList(body.jobs), reminders = cleanList(body.reminders);
+  const expenses = cleanList(body.expenses), customers = Array.isArray(body.customers) ? body.customers.filter(x=>x&&typeof x.name==="string").slice(0,10).map(x=>({name:x.name.slice(0,80),area:String(x.area||"").slice(0,80),phone:String(x.phone||"").slice(0,15)})) : [];
   const skill = routeSkill(message);
   const system = systemPrompt(skill, memoryContext(memory, preferences));
   const chat = [...history, { role: "user", content: message }];
@@ -52,7 +53,7 @@ module.exports = async (req, res) => {
   }
 
   try {
-    const { reply, actions, provider } = await askBrain(system, chat, { memory, jobs, reminders });
+    const { reply, actions, provider } = await askBrain(system, chat, { memory, jobs, reminders, expenses, customers });
     if (key) setCached(key, { reply, provider, actions });
     logEvent("chat_ok", { requestId, skill, provider, replyChars: reply.length, actions: actions.length });
     return res.status(200).json({ reply, actions, skill, provider });
