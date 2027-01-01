@@ -5,43 +5,40 @@
 // falls through to the next one quickly instead of making the user wait.
 // Groq is normally sub-second to ~2s, so 4s is generous; OpenRouter free
 // models are slowest, so they get the longest (still capped) window.
-const { TOOLS, executeTool } = require("./tools");
+const { TOOLS, executeTool } = require("./tools/index");
+const { AGENT_PROMPT, runAgentLoop } = require("./agent");
 const { LIMITS, validateOutput } = require("./guardrails");
 const { logEvent } = require("./log");
 
 const TIMEOUTS_MS = { groq: 4000, gemini: 5000, openrouter: 6000 };
 
-async function runOpenAIStyle(name, url, model, key, system, chat, ctx, toolset) {
+async function runOpenAIStyle(name, url, model, key, system, chat, ctx, toolset, opts = {}) {
   const tools = (toolset && toolset.tools) || TOOLS;
   const execTool = (toolset && toolset.execute) || executeTool;
-  const messages = [{ role: "system", content: system }, ...chat];
-  const actions = [];
-  for (let step = 0; step < 3; step++) {
+  const callModel = async (messages, useTools) => {
     const res = await fetch(url, {
       method: "POST",
       signal: AbortSignal.timeout(TIMEOUTS_MS[name] || 5000),
       headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" },
-      body: JSON.stringify({ model, messages, tools, max_tokens: LIMITS.maxOutputTokens, temperature: 0.4 }),
+      body: JSON.stringify({ model, messages, ...(useTools ? { tools: useTools } : {}), max_tokens: LIMITS.maxOutputTokens, temperature: 0.4 }),
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(name + " unavailable " + res.status);
     const msg = data.choices?.[0]?.message;
     if (!msg) throw new Error(name + " empty response");
-    if (!msg.tool_calls?.length) {
-      const reply = validateOutput(msg.content);
-      if (!reply) throw new Error(name + " invalid output");
-      return { reply, actions, provider: name };
-    }
-    messages.push(msg);
-    for (const call of msg.tool_calls) {
-      let args = {};
-      try { args = JSON.parse(call.function.arguments || "{}"); } catch { /* keep {} */ }
-      const { result, action } = await execTool(call.function.name, args, ctx);
-      if (action) actions.push(action);
-      messages.push({ role: "tool", tool_call_id: call.id, content: String(result).slice(0, 2000) });
-    }
-  }
-  throw new Error(name + " tool loop too long");
+    return msg;
+  };
+  // Agent loop: plan -> tool -> check -> continue. Personal assistant
+  // gets 6 steps; share bot toolset keeps its shorter 3-step loop.
+  const out = await runAgentLoop({
+    callModel, execute: execTool, tools,
+    system: opts.agent ? system + "\n\n" + AGENT_PROMPT : system,
+    chat, ctx, userMessage: (ctx && ctx.userMessage) || "",
+    maxSteps: opts.agent ? 6 : 3,
+  });
+  const reply = validateOutput(out.reply);
+  if (!reply) throw new Error(name + " invalid output");
+  return { reply, actions: out.actions, steps: out.steps, provider: name };
 }
 
 async function runGemini(key, model, system, chat) {
@@ -72,19 +69,19 @@ async function runGemini(key, model, system, chat) {
   return { reply, actions: [], provider: "gemini" };
 }
 
-async function askBrain(system, chat, ctx, env = process.env, toolset) {
+async function askBrain(system, chat, ctx, env = process.env, toolset, opts = {}) {
   const attempts = [];
   // Default Groq model: 70B Versatile answers much faster than the 120B
   // model on Groq and still handles Tamil + tool calls well. Override
   // with GROQ_MODEL in Vercel env if a different model is wanted.
   if (env.GROQ_API_KEY) attempts.push(() => runOpenAIStyle(
     "groq", "https://api.groq.com/openai/v1/chat/completions",
-    env.GROQ_MODEL || "llama-3.3-70b-versatile", env.GROQ_API_KEY, system, chat, ctx, toolset));
+    env.GROQ_MODEL || "llama-3.3-70b-versatile", env.GROQ_API_KEY, system, chat, ctx, toolset, opts));
   if (env.GEMINI_API_KEY) attempts.push(() => runGemini(
     env.GEMINI_API_KEY, env.GEMINI_MODEL || "gemini-3.5-flash-lite", system, chat));
   if (env.OPENROUTER_API_KEY) attempts.push(() => runOpenAIStyle(
     "openrouter", "https://openrouter.ai/api/v1/chat/completions",
-    env.OPENROUTER_MODEL || "openrouter/free", env.OPENROUTER_API_KEY, system, chat, ctx, toolset));
+    env.OPENROUTER_MODEL || "openrouter/free", env.OPENROUTER_API_KEY, system, chat, ctx, toolset, opts));
 
   if (!attempts.length) throw new Error("no AI key set in Vercel env vars");
   let lastError;
