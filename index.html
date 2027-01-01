@@ -85,6 +85,30 @@ details summary{font-weight:800;cursor:pointer;padding:4px 0}
   </section>
 
   <section class="card">
+    <h3>🖐️ Hand Tools — kai velai ellam inga</h3>
+    <div class="grid">
+      <button class="big" id="calcBtn">🧮 Calculator<small>600+250*2 kanakku</small></button>
+      <button class="big" id="convertBtn">📏 Unit Convert<small>inch / feet / hp maathu</small></button>
+      <button class="big" id="billPrintBtn">🖨️ Bill Print / PDF<small>Bill print pannu</small></button>
+      <button class="big" id="quoteWaBtn">💬 Quote WhatsApp<small>Customer ku rate anuppu</small></button>
+      <button class="big" id="notesBtn">📝 Notes Export<small>Notes file download</small></button>
+      <button class="big" id="notifyRemBtn">🔔 Reminder Notify<small>Pending reminder kaattu</small></button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h3>💸 Expense Tracker <span id="expTotal" style="color:#5eead4"></span></h3>
+    <div id="expenses"></div>
+    <div class="row"><button class="pill" id="addExpBtn">+ Expense add pannu</button></div>
+  </section>
+
+  <section class="card">
+    <h3>👥 Customer List</h3>
+    <div id="customers"></div>
+    <div class="row"><button class="pill" id="addCustBtn">+ Customer add pannu</button></div>
+  </section>
+
+  <section class="card">
     <h3>🧰 Jobs Tracker</h3>
     <div id="jobs"></div>
     <div class="row"><button class="pill" id="addJobBtn">+ Job add pannu</button></div>
@@ -129,10 +153,10 @@ details summary{font-weight:800;cursor:pointer;padding:4px 0}
   <button type="submit">Send</button>
 </form>
 <script>
-const LS={mem:"jarvis_memory",pref:"jarvis_prefs",hist:"jarvis_history",fb:"jarvis_feedback",pw:"jarvis_pw",jobs:"jarvis_jobs",rem:"jarvis_reminders"};
+const LS={mem:"jarvis_memory",pref:"jarvis_prefs",hist:"jarvis_history",fb:"jarvis_feedback",pw:"jarvis_pw",jobs:"jarvis_jobs",rem:"jarvis_reminders",exp:"jarvis_expenses",cust:"jarvis_customers"};
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
 const save=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
-let memory=load(LS.mem,[]),preferences=load(LS.pref,{}),history=load(LS.hist,[]),feedback=load(LS.fb,[]),jobs=load(LS.jobs,[]),reminders=load(LS.rem,[]);
+let memory=load(LS.mem,[]),preferences=load(LS.pref,{}),history=load(LS.hist,[]),feedback=load(LS.fb,[]),jobs=load(LS.jobs,[]),reminders=load(LS.rem,[]),expenses=load(LS.exp,[]),customers=load(LS.cust,[]);
 let lastUndo=null;
 const chatEl=document.getElementById("chat"),statusEl=document.getElementById("status"),mainEl=document.getElementById("main");
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -150,10 +174,44 @@ function renderDash(){
   const rl=document.getElementById("reminders");
   rl.innerHTML=reminders.length?reminders.map((r,i)=>`<div class="item"><span>${r.done?"✅":"⏰"} ${esc(r.text)}${r.when?" · "+esc(r.when):""}</span><button data-rem="${i}">${r.done?"Undo":"Done"}</button></div>`).join(""):'<p class="empty">Reminder illa. "+ Reminder add pannu" tap pannunga.</p>';
   rl.querySelectorAll("[data-rem]").forEach(b=>b.onclick=()=>{reminders[+b.dataset.rem].done=!reminders[+b.dataset.rem].done;save(LS.rem,reminders);renderDash();});
+  const today=new Date().toDateString(), month=new Date().getMonth();
+  const sum=f=>expenses.filter(f).reduce((a,e)=>a+(+e.amount||0),0);
+  document.getElementById("expTotal").textContent="· Innaiku ₹"+sum(e=>new Date(e.at).toDateString()===today)+" · Indha maasam ₹"+sum(e=>new Date(e.at).getMonth()===month);
+  const el=document.getElementById("expenses");
+  el.innerHTML=expenses.length?expenses.slice(0,15).map((e,i)=>`<div class="item"><span>💸 ${esc(e.text)} · ₹${esc(e.amount)}</span><button data-exp="${i}">Delete</button></div>`).join(""):'<p class="empty">Expense illa. "+ Expense add pannu" tap pannunga, illa chat-la "expense add: petrol ₹300" sollunga.</p>';
+  el.querySelectorAll("[data-exp]").forEach(b=>b.onclick=()=>{expenses.splice(+b.dataset.exp,1);save(LS.exp,expenses);renderDash();});
+  const cl=document.getElementById("customers");
+  cl.innerHTML=customers.length?customers.map((c,i)=>`<div class="item"><span>👤 ${esc(c.name)}${c.area?" · "+esc(c.area):""}${c.phone?" · "+esc(c.phone):""}</span><span>${c.phone?`<button data-call="${i}">Call</button> <button data-wa="${i}">WhatsApp</button>`:""} <button data-cust="${i}">Delete</button></span></div>`).join(""):'<p class="empty">Customer illa. "+ Customer add pannu" tap pannunga.</p>';
+  cl.querySelectorAll("[data-cust]").forEach(b=>b.onclick=()=>{customers.splice(+b.dataset.cust,1);save(LS.cust,customers);renderDash();});
+  cl.querySelectorAll("[data-call]").forEach(b=>b.onclick=()=>location.href="tel:+91"+customers[+b.dataset.call].phone);
+  cl.querySelectorAll("[data-wa]").forEach(b=>b.onclick=()=>location.href="https://wa.me/91"+customers[+b.dataset.wa].phone);
 }
 document.getElementById("addJobBtn").onclick=()=>{const t=prompt("Job enna? Eg: Karapakkam fan repair ₹600");if(t){jobs.unshift({text:t,done:false,at:Date.now()});save(LS.jobs,jobs);renderDash();}};
 document.getElementById("addRemBtn").onclick=()=>{const t=prompt("Reminder enna? Eg: Kumar payment ₹600, naalaiku");if(t){reminders.unshift({text:t,done:false,at:Date.now()});save(LS.rem,reminders);renderDash();}};
 document.getElementById("searchBtn").onclick=()=>{const q=prompt("Google-la enna search pannanum?");if(q)window.open("https://www.google.com/search?q="+encodeURIComponent(q),"_blank");};
+
+document.getElementById("calcBtn").onclick=()=>{const q=prompt("Kanakku sollunga. Eg: 600+250*2");if(q)send("Calculate pannu: "+q);};
+document.getElementById("convertBtn").onclick=()=>{const q=prompt("Enna convert pannanum? Eg: 2 inch to mm, 1 hp to watt");if(q)send("Unit convert pannu: "+q);};
+document.getElementById("addExpBtn").onclick=()=>{const t=prompt("Expense enna? Eg: petrol");if(!t)return;const a=+prompt("Amount ₹?");if(a>0){expenses.unshift({text:t,amount:a,at:Date.now()});save(LS.exp,expenses);renderDash();}};
+document.getElementById("addCustBtn").onclick=()=>{const n=prompt("Customer name?");if(!n)return;const area=prompt("Area? (optional)")||"";const phone=(prompt("Phone 10 digit? (optional)")||"").replace(/\D/g,"").slice(-10);customers.unshift({name:n,area,phone,at:Date.now()});save(LS.cust,customers);renderDash();};
+document.getElementById("billPrintBtn").onclick=()=>{
+  const customer=prompt("Customer name?")||"-",work=prompt("Work enna?")||"-";
+  const material=+prompt("Material ₹? (illana 0)")||0,labour=+prompt("Labour ₹?")||0,visiting=prompt("Visiting ₹?","100");
+  const v=visiting===null?100:(+visiting||0),total=material+labour+v;
+  const w=window.open("","_blank");if(!w)return alert("Popup allow pannunga");
+  w.document.write("<title>Taj Bill</title><body style='font-family:sans-serif;padding:24px;line-height:1.8'><h2>Taj Electrical and Plumbing and CCTV Services</h2><p>Thoraipakkam · Phone/WhatsApp: 7200257369<br>Date: "+new Date().toLocaleDateString("en-IN")+"<br>Customer: "+esc(customer)+"<br>Work: "+esc(work)+"</p><hr><p>Material: ₹"+material+"<br>Labour: ₹"+labour+"<br>Visiting: ₹"+v+"</p><h3>TOTAL: ₹"+total+"</h3><p>Payment: Cash / UPI. Thank you!</p><script>print()<\/script></body>");w.document.close();};
+document.getElementById("quoteWaBtn").onclick=()=>{
+  const phone=(prompt("Customer phone 10 digit?")||"").replace(/\D/g,"").slice(-10);
+  const msg=prompt("Quote message? Eg: Vanakkam, fan repair labour ₹600, material separate, visiting ₹100");
+  if(msg)location.href=(phone.length===10?"https://wa.me/91"+phone:"https://wa.me/")+"?text="+encodeURIComponent(msg);};
+document.getElementById("notesBtn").onclick=()=>{
+  const lines=["Taj Jarvis Notes — "+new Date().toLocaleString("en-IN"),"","MEMORY:",...memory.map(m=>"- "+m.text),"","JOBS:",...jobs.map(j=>(j.done?"[done] ":"[pending] ")+j.text+(j.amount?" ₹"+j.amount:"")),"","REMINDERS:",...reminders.map(r=>(r.done?"[done] ":"[pending] ")+r.text+(r.when?" ("+r.when+")":"")),"","EXPENSES:",...expenses.map(e=>"- "+e.text+" ₹"+e.amount),"","CUSTOMERS:",...customers.map(c=>"- "+c.name+(c.area?" · "+c.area:"")+(c.phone?" · "+c.phone:""))];
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([lines.join("\n")],{type:"text/plain"}));a.download="jarvis-notes.txt";a.click();};
+document.getElementById("notifyRemBtn").onclick=async()=>{
+  const pending=reminders.filter(r=>!r.done);
+  if(!pending.length)return alert("Pending reminder illa");
+  if("Notification" in window&&await Notification.requestPermission()==="granted")pending.slice(0,5).forEach(r=>new Notification("⏰ Reminder",{body:r.text+(r.when?" · "+r.when:"")}));
+  alert("Pending reminders:\n"+pending.map(r=>"• "+r.text+(r.when?" ("+r.when+")":"")).join("\n"));};
 document.querySelectorAll("[data-ask]").forEach(b=>b.onclick=()=>send(b.dataset.ask));
 const photoFile=document.getElementById("photoFile");
 document.getElementById("photoBtn").onclick=()=>photoFile.click();
@@ -178,6 +236,8 @@ function applyActions(actions){
     else if(a.type==="save_preference"){preferences[a.key]=a.value;save(LS.pref,preferences);statusEl.textContent="Preference saved";}
     else if(a.type==="add_job"){jobs.unshift({text:a.text,amount:a.amount||"",done:false,at:Date.now()});save(LS.jobs,jobs);statusEl.textContent="Job added";}
     else if(a.type==="add_reminder"){reminders.unshift({text:a.text,when:a.when||"",done:false,at:Date.now()});save(LS.rem,reminders);statusEl.textContent="Reminder added";}
+    else if(a.type==="add_expense"){expenses.unshift({text:a.text,amount:a.amount,at:Date.now()});save(LS.exp,expenses);statusEl.textContent="Expense added ₹"+a.amount;}
+    else if(a.type==="add_customer"){customers.unshift({name:a.name,area:a.area||"",phone:a.phone||"",at:Date.now()});save(LS.cust,customers);statusEl.textContent="Customer added";}
     else if(a.type==="forget_memory"){
       if(confirm("Forget memories matching: "+a.query+" ?")){
         lastUndo={type:"forget_memory",removed:memory.filter(m=>m.text.toLowerCase().includes(a.query.toLowerCase()))};
@@ -195,7 +255,7 @@ async function send(message){
     const res=await fetch("/api/chat",{method:"POST",
       headers:{"Content-Type":"application/json","x-app-password":pw||""},
       body:JSON.stringify({message,history:history.slice(-6),memory,preferences,
-        jobs:jobs.filter(j=>!j.done).slice(0,10),reminders:reminders.filter(r=>!r.done).slice(0,10)})});
+        jobs:jobs.filter(j=>!j.done).slice(0,10),reminders:reminders.filter(r=>!r.done).slice(0,10),expenses:expenses.slice(0,10),customers:customers.slice(0,10)})});
     const data=await res.json();
     if(!res.ok)throw new Error(data.error||"error");
     applyActions(data.actions);addMsg(data.reply,"ai");
@@ -244,29 +304,29 @@ document.getElementById("undoBtn").onclick=()=>{
   save(LS.mem,memory);lastUndo=null;statusEl.textContent="Undone";renderDash();
 };
 document.getElementById("exportBtn").onclick=()=>{
-  const blob=new Blob([JSON.stringify({memory,preferences,history,feedback,jobs,reminders},null,2)],{type:"application/json"});
+  const blob=new Blob([JSON.stringify({memory,preferences,history,feedback,jobs,reminders,expenses,customers},null,2)],{type:"application/json"});
   const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="jarvis-backup.json";a.click();
 };
 const importFile=document.getElementById("importFile");
 document.getElementById("importBtn").onclick=()=>importFile.click();
 importFile.onchange=async()=>{
-  const data=JSON.parse(await importFile.files[0].text());
-  memory=data.memory||[];preferences=data.preferences||{};history=data.history||[];feedback=data.feedback||[];jobs=data.jobs||[];reminders=data.reminders||[];
-  save(LS.mem,memory);save(LS.pref,preferences);save(LS.hist,history);save(LS.fb,feedback);save(LS.jobs,jobs);save(LS.rem,reminders);
-  renderDash();alert("Backup restored");
+  try{const data=JSON.parse(await importFile.files[0].text());
+  memory=data.memory||[];preferences=data.preferences||{};history=data.history||[];feedback=data.feedback||[];jobs=data.jobs||[];reminders=data.reminders||[];expenses=data.expenses||[];customers=data.customers||[];
+  save(LS.mem,memory);save(LS.pref,preferences);save(LS.hist,history);save(LS.fb,feedback);save(LS.jobs,jobs);save(LS.rem,reminders);save(LS.exp,expenses);save(LS.cust,customers);
+  renderDash();alert("Backup restored");}catch{alert("Backup file sari illa");}
 };
 document.getElementById("shareBtn").onclick=()=>{
   const last=[...history].reverse().find(m=>m.role==="assistant");
-  location.href="https://wa.me/?text="+encodeURIComponent(last?last.content:"");
+  if(!last)return alert("Mudhal-la chat-la reply vaangunga");location.href="https://wa.me/?text="+encodeURIComponent(last.content);
 };
 document.getElementById("notifyBtn").onclick=async()=>{
   if(!("Notification" in window))return alert("Notifications not supported");
   alert("Permission: "+await Notification.requestPermission());
 };
 document.getElementById("clearBtn").onclick=()=>{
-  if(!confirm("Clear memory, history, jobs, reminders on this phone?"))return;
+  if(!confirm("Clear memory, history, jobs, reminders, expenses, customers on this phone?"))return;
   Object.values(LS).forEach(k=>localStorage.removeItem(k));
-  memory=[];preferences=[];history=[];feedback=[];jobs=[];reminders=[];
+  memory=[];preferences={};history=[];feedback=[];jobs=[];reminders=[];expenses=[];customers=[];
   chatEl.innerHTML="";statusEl.textContent="Cleared";renderDash();
 };
 </script>

@@ -8,3 +8,6 @@
   See README.md for the 31-concept status table.
 ## 1.0.0 — Original
 - Tamil chat/voice, password, Groq→Gemini→OpenRouter, read_notes tool.
+
+## Hand tools (personal assistant)
+- Calculator (safe, no eval), unit convert, IST date/time, expense tracker, customer list, bill print/PDF, WhatsApp quote link, notes export, reminder notify. No new paid key.
