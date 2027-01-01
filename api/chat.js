@@ -6,6 +6,7 @@ const { killSwitchOn, passwordOk, rateLimited, validateInput, cleanHistory, clea
 const { memoryContext } = require("./_lib/memory");
 const { routeSkill, systemPrompt } = require("./_lib/skills");
 const { askBrain } = require("./_lib/providers");
+const { shouldCache, cacheKey, getCached, setCached } = require("./_lib/cache");
 const { logEvent } = require("./_lib/log");
 
 module.exports = async (req, res) => {
@@ -35,8 +36,21 @@ module.exports = async (req, res) => {
   const system = systemPrompt(skill, memoryContext(memory, preferences));
   const chat = [...history, { role: "user", content: message }];
 
+  // Faster replies: identical repeat question (same context) returns the
+  // cached answer instantly. Password + rate limit above still apply.
+  const useCache = shouldCache(message);
+  const key = useCache ? cacheKey({ skill, message, history, memory, preferences }) : null;
+  if (key) {
+    const hit = getCached(key);
+    if (hit) {
+      logEvent("cache_hit", { requestId, skill, provider: hit.provider });
+      return res.status(200).json({ reply: hit.reply, actions: [], skill, provider: hit.provider, cached: true });
+    }
+  }
+
   try {
     const { reply, actions, provider } = await askBrain(system, chat, { memory });
+    if (key) setCached(key, { reply, provider, actions });
     logEvent("chat_ok", { requestId, skill, provider, replyChars: reply.length, actions: actions.length });
     return res.status(200).json({ reply, actions, skill, provider });
   } catch (err) {
