@@ -5,6 +5,9 @@ const { passwordOk, validateInput, validateOutput, cleanHistory, killSwitchOn } 
 const { routeSkill } = require("../api/_lib/skills");
 const { executeTool, quoteCalculator } = require("../api/_lib/tools");
 const { recall } = require("../api/_lib/memory");
+const { shouldCache, cacheKey, getCached, setCached, clearCache } = require("../api/_lib/cache");
+const { TIMEOUTS_MS } = require("../api/_lib/providers");
+const { LIMITS } = require("../api/_lib/guardrails");
 
 test("password check", () => {
   assert.equal(passwordOk("secret", "secret"), true);
@@ -19,7 +22,7 @@ test("input validation + cost limits", () => {
   assert.equal(validateInput({ message: "hi" }), null);
   assert.ok(validateInput({ message: "" }));
   assert.ok(validateInput({ message: "x".repeat(3000) }));
-  assert.equal(cleanHistory(Array(20).fill({ role: "user", content: "a" })).length, 10);
+  assert.equal(cleanHistory(Array(20).fill({ role: "user", content: "a" })).length, 6);
 });
 test("output validation strips leaked keys", () => {
   assert.equal(validateOutput(""), null);
@@ -51,4 +54,26 @@ test("memory tools return phone actions", () => {
 test("recall finds matching memory", () => {
   const mem = [{ text: "Customer Kumar in Karapakkam" }, { text: "Fan price ₹600" }];
   assert.equal(recall(mem, "Kumar")[0].text, mem[0].text);
+});
+test("faster replies: tight caps + short provider timeouts", () => {
+  assert.equal(LIMITS.maxHistoryItems, 6);
+  assert.ok(LIMITS.maxOutputTokens <= 450);
+  assert.ok(TIMEOUTS_MS.groq <= 4000 && TIMEOUTS_MS.gemini <= 5000 && TIMEOUTS_MS.openrouter <= 6000);
+});
+test("response cache: hit, context-sensitive, no actions, skip save/forget", () => {
+  clearCache();
+  const base = { skill: "general", message: "Fan charge evvalavu?", history: [], memory: [], preferences: {} };
+  const key = cacheKey(base);
+  assert.equal(getCached(key), null);
+  setCached(key, { reply: "₹600", provider: "groq", actions: [] });
+  assert.equal(getCached(key).reply, "₹600");
+  // Same words, different memory context -> different key (no stale answer)
+  assert.notEqual(cacheKey({ ...base, memory: [{ text: "Fan price ₹700" }] }), key);
+  // Replies with tool actions are never cached
+  const k2 = cacheKey({ ...base, message: "vera kelvi" });
+  setCached(k2, { reply: "saved", provider: "groq", actions: [{ type: "save_memory", text: "x" }] });
+  assert.equal(getCached(k2), null);
+  assert.equal(shouldCache("idha save pannu"), false);
+  assert.equal(shouldCache("fan charge evvalavu?"), true);
+  clearCache();
 });
