@@ -2,14 +2,18 @@
 // cost control, kill switch.
 const crypto = require("crypto");
 
+// Faster replies: tighter history/output caps = fewer tokens for the
+// model to read and write, so answers come back sooner. 6 history items
+// (3 exchanges) is enough context for follow-ups; 450 output tokens is
+// still a full Tamil answer / quote list.
 const LIMITS = {
   maxMessageChars: 2000,
-  maxHistoryItems: 10,
-  maxHistoryCharsEach: 2000,
+  maxHistoryItems: 6,
+  maxHistoryCharsEach: 1000,
   maxMemoryItems: 100,
   maxMemoryCharsEach: 500,
-  maxReplyChars: 4000,
-  maxOutputTokens: 700,
+  maxReplyChars: 3000,
+  maxOutputTokens: 450,
   ratePerMinute: 20,
 };
 
