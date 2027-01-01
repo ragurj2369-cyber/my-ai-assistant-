@@ -141,19 +141,29 @@ document.getElementById("form").onsubmit = (e) => {
 };
 
 // Tamil voice in/out (kept from original app)
+let handsFree=false, recog=null;
 function speak(text) {
   try {
     const clean = text.replace(/[*#`_>]/g, "").replace(/[\u{1F300}-\u{1FAFF}]/gu, "");
     const u = new SpeechSynthesisUtterance(clean); u.lang = "ta-IN";
+    u.onend = () => { if (handsFree) setTimeout(listen, 400); };
     speechSynthesis.cancel(); speechSynthesis.speak(u);
-  } catch {}
+  } catch { if (handsFree) setTimeout(listen, 400); }
 }
-document.getElementById("mic").onclick = () => {
+function listen(){
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SR) return alert("Voice not supported in this browser");
-  const r = new SR(); r.lang = "ta-IN"; r.interimResults = false;
-  r.onresult = (e) => send(e.results[0][0].transcript);
-  r.start(); statusEl.textContent = "Listening…";
+  recog = new SR(); recog.lang = "ta-IN"; recog.interimResults = false;
+  recog.onresult = (e) => { const t=e.results[0][0].transcript;
+    if (/niruthu|stop|mudichidu/i.test(t)) { handsFree=false; statusEl.textContent="Stopped"; return; }
+    send(t); };
+  recog.onerror = () => { if (handsFree) setTimeout(listen, 800); };
+  try { recog.start(); statusEl.textContent = "Listening… pesunga"; } catch {}
+}
+document.getElementById("mic").onclick = () => {
+  handsFree = !handsFree;
+  document.getElementById("mic").textContent = handsFree ? "Stop" : "Mic";
+  if (handsFree) listen(); else { try{recog&&recog.stop()}catch{} speechSynthesis.cancel(); statusEl.textContent="Stopped"; }
 };
 
 // Concept 24: backup & undo
