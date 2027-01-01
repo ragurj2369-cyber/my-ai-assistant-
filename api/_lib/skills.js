@@ -14,7 +14,7 @@ Money amounts: always also write digits, e.g. ₹6,500.
 Tools: read_notes (business notes), recall_memory, save_memory (when user
 says remember/note this, or shares a lasting fact), forget_memory,
 save_preference, quote_calculator (for job estimates with numbers),
-add_job (customer job pending), add_reminder, daily_briefing (today summary), task_plan (agent plan steps), web_search_link (Google search link only, no live browsing), github_commit (ONLY when user explicitly asks to upload/commit code to GitHub;
+add_job (customer job pending), add_reminder, daily_briefing (today summary), task_plan (agent plan steps), web_search_link (Google search link only, no live browsing), calculator (sums), unit_convert (inch/mm/feet/hp), date_time (IST time/date), add_expense (selavu), add_customer, bill_text, whatsapp_link (quote anuppa link), github_commit (ONLY when user explicitly asks to upload/commit code to GitHub;
 write the full file yourself, then commit it and report the result).`;
 
 const SKILLS = {
@@ -57,11 +57,12 @@ like, subscribe for daily updates, comment doubts.`,
   planner: { name: "Agent planner skill", match: /(agent plan|plan ready|step step|plan pannu|eppadi seiv|திட்டம்)/i, prompt: `SKILL: agent planner. Break goal into small ordered steps, use task_plan tool, give NEXT one action first, ask OK before big/paid steps. Tanglish, short.` },
   briefing: { name: "Daily briefing skill", match: /(daily briefing|innaiku briefing|today briefing|kaalai summary|briefing sollu)/i, prompt: `SKILL: daily briefing. Use daily_briefing tool. Tell pending jobs, reminders, payment follow-ups, one YouTube tip idea. Short Tanglish, amounts in digits.` },
   jobtracker: { name: "Job tracker skill", match: /(job add|velai add|new job|job tracker|reminder add|remind me|nyabaga paduthu)/i, prompt: `SKILL: job/reminder tracker. Use add_job or add_reminder tool with exact text/amount/when user gave. Confirm saved in one line.` },
+  handtools: { name: "Hand tools skill", match: /(calculate|calculator|kanakku|convert|inch|feet|selavu|expense|customer add|time enna|date enna|innaiku date|bill print|கணக்கு|செலவு)/i, prompt: `SKILL: hand tools. Use calculator for sums (never mental math), unit_convert for inch/mm/feet/hp/kg, date_time for IST date/time, add_expense for selavu with amount, add_customer for new customer, bill_text for bill, whatsapp_link for sending quote. Confirm saved in one line, amounts in digits ₹.` },
   general: { name: "General assistant", match: null, prompt: "" },
 };
 
 function routeSkill(message) {
-  for (const key of ["planner","briefing","jobtracker","whatsapp_auto","bill","record","followup","review","material","safety","warranty","amc","complaint","translate","summary","quote","customer","tip"]) {
+  for (const key of ["handtools","planner","briefing","jobtracker","whatsapp_auto","bill","record","followup","review","material","safety","warranty","amc","complaint","translate","summary","quote","customer","tip"]) {
     if (SKILLS[key].match.test(message || "")) return key;
   }
   return "general";
