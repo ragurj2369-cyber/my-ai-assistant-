@@ -1,0 +1,127 @@
+<!doctype html><html lang="ta"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Share Market Bot — Learning</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:#07130d;color:#eafff2}
+header{padding:22px 16px;background:linear-gradient(135deg,#063,#0a3d24)}h1{margin:0;font-size:26px}
+.warn{background:#3a2b00;color:#ffe08a;padding:12px 16px;font-weight:600}
+main{max-width:760px;margin:auto;padding:14px}.card{background:#0e2418;border:1px solid #1d4d33;border-radius:18px;padding:16px;margin:12px 0}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}button{background:#12a150;color:#fff;border:0;border-radius:14px;padding:14px;font-size:16px;font-weight:700}
+button.alt{background:#173d29}input{width:100%;padding:13px;border-radius:12px;border:1px solid #2a6b45;background:#081a10;color:#fff;font-size:16px;margin:5px 0}
+a{color:#7dffb0}.row{display:flex;gap:8px;flex-wrap:wrap}.pill{padding:10px 14px;border-radius:999px}
+#chat div{background:#123322;border-radius:14px;padding:12px;margin:8px 0;white-space:pre-wrap}
+.me{background:#0b4d2a!important;text-align:right}small{opacity:.85}li{margin:8px 0}
+canvas{width:100%;height:180px;background:#081a10;border-radius:14px}
+</style></head><body>
+<header><h1>📈 Share Market Bot</h1><small>Full share market mattum • Tamil / Tanglish • Learning only</small></header>
+<div class="warn">⚠️ Idhu learning mattum. Buy/sell advice illa, prediction illa. Share market-la money loss varalam.</div>
+<main>
+<section class="card"><h3>🤖 Group Bots — 5 bots serndhu analyze pannum</h3>
+<div class="grid">
+<button data-bot="Chart Bot">📊 Chart Bot<small style="display:block">Trend • S/R • Volume</small></button>
+<button data-bot="News Bot">📰 News Bot<small style="display:block">News • Result • Sector</small></button>
+<button data-bot="Company Bot">🏢 Company Bot<small style="display:block">Profit • PE • EPS • Debt</small></button>
+<button data-bot="Risk Bot">🛡️ Risk Bot<small style="display:block">Risk ₹ • Stop loss</small></button>
+<button data-bot="Teacher Bot" style="grid-column:span 2">🎓 Teacher Bot — simple-a sollum</button>
+</div>
+<input id="company" placeholder="Company / share name (eg TCS) — ₹ INR">
+<button id="analyze" style="width:100%">🔍 Deep Analyze — Mela Poguma / Keezha Poguma?</button>
+<p><small>Trend strength, momentum, support/resistance, risk signals deep-a paakkum. Chance/risk mattum sollum — guarantee prediction illa, buy/sell advice illa. Currency: ₹ INR.</small></p></section>
+<section class="card"><h3>⚡ Kattrukonga (tap pannunga)</h3><div class="grid">
+<button data-ask="Share market basics simple Tanglish-la sollu">📚 Basics</button>
+<button data-ask="Chart-la support resistance eppadi paakkanum, example-oda sollu">📊 Chart S/R</button>
+<button data-ask="Trend, volume, candle eppadi purinjikkanum sollu">🕯️ Trend/Volume</button>
+<button data-ask="Company nalla company-a nu PE EPS debt vachu eppadi check pannanum sollu">🏢 Company Check</button>
+<button data-ask="Risk management, position size, stop loss simple-a sollu">🛡️ Risk</button>
+<button data-ask="Beginner enna enna thappu panna koodadhu sollu">🚫 Thappugal</button>
+</div></section>
+
+<section class="card"><h3>📊 Support / Resistance — paarunga</h3>
+<canvas id="cv" width="700" height="180"></canvas>
+<p><small>Green line = Resistance (ceiling). Red line = Support (floor). Price indha rendu-kum naduvula aadum. Break aana volume paakkanum — idhu prediction illa, purinjikka mattum.</small></p></section>
+
+<section class="card"><h3>🧮 Risk Calculator (learning)</h3>
+<input id="cap" type="number" placeholder="Capital ₹ (eg 10000)">
+<input id="rp" type="number" placeholder="Risk % (eg 1)">
+<input id="en" type="number" placeholder="Entry price ₹">
+<input id="sl" type="number" placeholder="Stop loss price ₹">
+<button id="calc" style="width:100%">Calculate pannu</button><p id="calcOut"></p></section>
+
+<section class="card"><h3>⭐ Watchlist (phone-la save aagum)</h3>
+<div class="row"><input id="wname" placeholder="Company / share name" style="flex:1">
+<button id="wadd">Add</button></div><ul id="wlist"></ul>
+<p><small>Watchlist = paathu kattrukka list mattum. Buy list illa.</small></p></section>
+
+<section class="card"><h3>📖 Glossary</h3><input id="gq" placeholder="Word search: support, PE, EPS..."><div id="gout"></div></section>
+
+<section class="card"><h3>📰 News / Search</h3><div class="row">
+<button class="pill alt" onclick="openLink('https://news.google.com/search?q='+encodeURIComponent('share market India'))">Google News</button>
+<button class="pill alt" onclick="openLink('https://www.nseindia.com/')">NSE</button>
+<button class="pill alt" onclick="openLink('https://www.bseindia.com/')">BSE</button>
+<button class="pill alt" onclick="location.href='/'">⬅️ Main Jarvis</button></div>
+<p><small>Live price bot-ku theriyaadhu — link-la paarunga.</small></p></section>
+
+<div id="chat"></div>
+<section class="card"><div class="row"><input id="text" placeholder="Share market kelvi kelunga…" style="flex:1">
+<button id="mic">🎤</button><button id="send">Send</button></div></section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
+let watchlist=load("share_watchlist",[]),history=[];
+function openLink(u){window.open(u,"_blank")}
+function addMsg(t,me){const d=document.createElement("div");d.textContent=t;if(me)d.className="me";$("chat").appendChild(d);d.scrollIntoView({behavior:"smooth"})}
+async function ask(msg){
+  if(!msg.trim())return;addMsg(msg,true);
+  let pw=localStorage.getItem("jarvis_pw");
+  if(!pw){pw=prompt("App password");if(pw)localStorage.setItem("jarvis_pw",pw);}
+  addMsg("Yosikkiren…");
+  try{
+    const r=await fetch("/api/share-chat",{method:"POST",headers:{"Content-Type":"application/json","x-app-password":pw||""},
+      body:JSON.stringify({message:msg,history,watchlist})});
+    const d=await r.json();if(!r.ok)throw new Error(d.error||"error");
+    $("chat").lastChild.innerHTML=renderBots(d.reply);
+    history.push({role:"user",content:msg},{role:"assistant",content:d.reply});history=history.slice(-6);
+    (d.actions||[]).forEach(a=>{if(a.type==="watchlist_add"&&!watchlist.includes(a.name)){watchlist.push(a.name);saveWatch();}});
+    speak(d.reply);
+  }catch(e){$("chat").lastChild.textContent="Error: "+e.message;if(String(e.message).includes("password"))localStorage.removeItem("jarvis_pw");}
+}
+function speak(t){try{const u=new SpeechSynthesisUtterance(t.replace(/[*#]/g,""));u.lang="ta-IN";speechSynthesis.speak(u)}catch{}}
+document.querySelectorAll("[data-ask]").forEach(b=>b.onclick=()=>ask(b.dataset.ask));
+$("send").onclick=()=>{ask($("text").value);$("text").value=""};
+$("text").onkeydown=e=>{if(e.key==="Enter")$("send").click()};
+$("mic").onclick=()=>{const R=window.SpeechRecognition||window.webkitSpeechRecognition;if(!R)return alert("Mic indha browser-la illa");
+  const r=new R();r.lang="ta-IN";r.onresult=e=>ask(e.results[0][0].transcript);r.start();};
+$("calc").onclick=()=>{
+  const cap=+$("cap").value,rp=+$("rp").value,en=+$("en").value,sl=+$("sl").value;
+  if(!(cap>0&&rp>0&&en>0&&sl>=0&&en!==sl)){$("calcOut").textContent="Ellaa number-um correct-a podunga (entry ≠ stop loss).";return;}
+  const risk=Math.round(cap*rp/100),per=Math.abs(en-sl),qty=Math.floor(risk/per);
+  $("calcOut").innerHTML="Risk amount: <b>₹"+risk.toLocaleString("en-IN")+"</b><br>1 share risk: ₹"+per.toFixed(2)+
+  "<br>Quantity (learning): <b>"+qty+"</b> shares<br>Total value: ₹"+Math.round(qty*en).toLocaleString("en-IN")+
+  "<br><small>Idhu calculation mattum, buy advice illa.</small>";};
+function saveWatch(){localStorage.setItem("share_watchlist",JSON.stringify(watchlist));renderWatch()}
+function renderWatch(){$("wlist").innerHTML=watchlist.map((w,i)=>"<li>"+w.replace(/</g,"&lt;")+
+  ' <a href="#" data-news="'+i+'">News</a> <a href="#" data-del="'+i+'">Remove</a></li>').join("")||"<li>Empty — company name add pannunga</li>";
+  document.querySelectorAll("[data-del]").forEach(a=>a.onclick=e=>{e.preventDefault();watchlist.splice(+a.dataset.del,1);saveWatch()});
+  document.querySelectorAll("[data-news]").forEach(a=>a.onclick=e=>{e.preventDefault();
+    openLink("https://news.google.com/search?q="+encodeURIComponent(watchlist[+a.dataset.news]+" share"))});}
+$("wadd").onclick=()=>{const v=$("wname").value.trim();if(v&&!watchlist.includes(v)){watchlist.push(v);saveWatch();}$("wname").value=""};
+renderWatch();
+const GLOSSARY={share:"Company-oda chinna urimai.",nifty:"Top 50 company index.",sensex:"BSE top 30 index.",
+support:"Price nikkum floor level.",resistance:"Price thadukkum ceiling level.",trend:"Price direction.",
+volume:"Vaanguravanga/vikuravanga alavu.",candle:"Open/high/low/close mark.",pe:"Price ÷ earnings alavu.",
+eps:"1 share-ku profit.",dividend:"Profit paangu.",demat:"Shares vechukkum account.",
+"stop loss":"Loss limit exit level.",ipo:"First time shares vikkuradhu.",circuit:"Oru naal price limit."};
+$("gq").oninput=()=>{const q=$("gq").value.toLowerCase();
+  $("gout").innerHTML=Object.entries(GLOSSARY).filter(([k])=>k.includes(q))
+  .map(([k,v])=>"<p><b>"+k+"</b> — "+v+"</p>").join("");};
+$("gq").dispatchEvent(new Event("input"));
+// S/R demo chart
+const c=$("cv").getContext("2d");c.lineWidth=3;
+c.strokeStyle="#2eff8b";c.beginPath();c.moveTo(0,35);c.lineTo(700,35);c.stroke();
+c.fillStyle="#2eff8b";c.font="18px sans-serif";c.fillText("Resistance",10,28);
+c.strokeStyle="#ff5a5a";c.beginPath();c.moveTo(0,145);c.lineTo(700,145);c.stroke();
+c.fillStyle="#ff5a5a";c.fillText("Support",10,168);
+c.strokeStyle="#fff";c.beginPath();
+[120,70,110,45,100,60,130,80,50,105,65,120].forEach((y,i)=>{const x=i*62+20;i?c.lineTo(x,y):c.moveTo(x,y)});c.stroke();
+</script></body></html>

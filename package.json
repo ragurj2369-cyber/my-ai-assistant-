@@ -2,11 +2,13 @@
   "name": "my-ai-assistant",
   "version": "2.0.0",
   "private": true,
-  "description": "Jarvis Tamil AI assistant — fulfilled 31-concept version",
-  "engines": { "node": ">=18" },
+  "description": "Jarvis Tamil AI assistant \u2014 fulfilled 31-concept version",
+  "engines": {
+    "node": ">=18"
+  },
   "scripts": {
     "dev": "vercel dev",
-    "test": "node --test tests/core.test.js",
+    "test": "node --test tests/core.test.js tests/share.test.js",
     "eval": "node evals/run-evals.js",
     "check": "for f in api/chat.js api/_lib/*.js tests/*.js evals/*.js; do node --check $f || exit 1; done; echo syntax-ok"
   }
