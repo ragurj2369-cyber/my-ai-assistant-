@@ -178,3 +178,76 @@ test("photo vision input validation + frontend voice/browser/photo", () => {
   const chat = fs.readFileSync(path.join(__dirname, "..", "api", "chat.js"), "utf8");
   assert.ok(chat.includes("askGeminiVision") && chat.includes("cleanImage"));
 });
+
+test("tools folder modules + shim imports", () => {
+  const shim = require("../api/_lib/tools");
+  const idx = require("../api/_lib/tools/index");
+  assert.equal(shim, idx);
+  assert.ok(require("../api/_lib/tools/definitions").TOOLS.length >= 20);
+  assert.equal(require("../api/_lib/tools/calc").calculate("2+3").result, 5);
+  assert.ok(require("../api/_lib/tools/datetime").dateTimeIST().includes("IST"));
+  assert.ok(require("../api/_lib/tools/business").billText({ work: "fan", labour: 600 }).includes("TOTAL: ₹700"));
+  assert.ok(require("../api/_lib/tools/links").browserSearchLinks("fan").google.includes("google.com"));
+  assert.equal(idx.toolRisk("calculator"), "safe");
+  assert.equal(idx.toolRisk("whatsapp_link"), "send");
+  assert.equal(idx.toolRisk("github_commit"), "confirm");
+  assert.equal(idx.toolRisk("forget_memory"), "confirm");
+});
+test("agent loop: safe multi-step auto, duplicate skipped, trace", async () => {
+  const { runAgentLoop } = require("../api/_lib/agent");
+  const script = [
+    { tool_calls: [{ id: "1", function: { name: "calculator", arguments: '{"expression":"600+100"}' } },
+                   { id: "2", function: { name: "add_job", arguments: '{"text":"fan repair","amount":700}' } }] },
+    { tool_calls: [{ id: "3", function: { name: "calculator", arguments: '{"expression":"600+100"}' } }] },
+    { content: "Mudinjiduchu bro ₹700" },
+  ];
+  let i = 0; const done = [];
+  const out = await runAgentLoop({ callModel: async () => script[i++],
+    execute: async (n, a) => { done.push(n); return executeTool(n, a, {}); },
+    tools: [], system: "s", chat: [{ role: "user", content: "fan velai rate + job add" }], ctx: {},
+    userMessage: "fan velai rate + job add" });
+  assert.deepEqual(done, ["calculator", "add_job"]); // duplicate not re-run
+  assert.equal(out.actions[0].type, "add_job");
+  assert.deepEqual(out.steps.map(x => x.status), ["done", "done", "skipped_duplicate"]);
+  assert.ok(out.reply.includes("₹700"));
+});
+test("agent loop: risky/send/payment ask first, explicit/confirm runs", async () => {
+  const { runAgentLoop, needsConfirm } = require("../api/_lib/agent");
+  assert.equal(needsConfirm("whatsapp_link", { message: "rate ₹600" }, "rate ready pannu"), true);
+  assert.equal(needsConfirm("whatsapp_link", { message: "rate ₹600" }, "customer ku whatsapp la anuppu"), false);
+  assert.equal(needsConfirm("whatsapp_link", { message: "payment anuppu ₹600" }, "whatsapp la anuppu"), true); // payment ask once
+  assert.equal(needsConfirm("whatsapp_link", { message: "payment anuppu ₹600" }, "Confirm pannu: WhatsApp"), false);
+  assert.equal(needsConfirm("github_commit", { path: "x.js" }, "code ezhudhu"), true);
+  assert.equal(needsConfirm("github_commit", { path: "x.js" }, "github upload pannu"), false);
+  assert.equal(needsConfirm("calculator", {}, "anything"), false);
+  const script = [
+    { tool_calls: [{ id: "1", function: { name: "whatsapp_link", arguments: '{"phone":"7200257369","message":"rate ₹600"}' } }] },
+    { content: "Rate ready, WhatsApp anuppa confirm venum" },
+  ];
+  let i = 0, executed = 0;
+  const out = await runAgentLoop({ callModel: async () => script[i++],
+    execute: async () => { executed++; return { result: "x" }; },
+    tools: [], system: "s", chat: [], ctx: {}, userMessage: "rate ready pannu" });
+  assert.equal(executed, 0); // not sent without confirm
+  assert.equal(out.actions[0].type, "agent_confirm");
+  assert.ok(out.actions[0].confirmText.includes("Confirm pannu"));
+  assert.equal(out.steps[0].status, "needs_confirm");
+});
+test("agent loop: step limit gives honest summary, frontend confirm/steps", async () => {
+  const { runAgentLoop } = require("../api/_lib/agent");
+  let n = 0;
+  const out = await runAgentLoop({
+    callModel: async (msgs, tools) => tools
+      ? { tool_calls: [{ id: String(n), function: { name: "calculator", arguments: JSON.stringify({ expression: n++ + "+1" }) } }] }
+      : { content: "Partial mudinjiduchu, meedhi pending" },
+    execute: (name, a) => executeTool(name, a, {}),
+    tools: [], system: "s", chat: [], ctx: {}, userMessage: "velai seidu", maxSteps: 2 });
+  assert.ok(out.reply.includes("pending"));
+  assert.equal(out.steps.length, 2);
+  const fs = require("fs"), path = require("path");
+  const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
+  assert.ok(html.includes("agent_confirm") && html.includes("agentSteps") && html.includes("Confirm pannu"));
+  const chat = fs.readFileSync(path.join(__dirname, "..", "api", "chat.js"), "utf8");
+  assert.ok(chat.includes("agent: true") && chat.includes("agentSteps"));
+  assert.equal(shouldCache("confirm pannu whatsapp"), false);
+});
