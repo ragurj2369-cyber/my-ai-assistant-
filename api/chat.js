@@ -33,6 +33,8 @@ module.exports = async (req, res) => {
   const history = cleanHistory(body.history);
   const memory = cleanMemory(body.memory);
   const preferences = (body.preferences && typeof body.preferences === "object") ? body.preferences : {};
+  const cleanList = (v) => Array.isArray(v) ? v.filter(x => x && typeof x.text === "string").slice(0, 10).map(x => ({ text: x.text.slice(0, 300), amount: x.amount || "", when: x.when || "", done: !!x.done })) : [];
+  const jobs = cleanList(body.jobs), reminders = cleanList(body.reminders);
   const skill = routeSkill(message);
   const system = systemPrompt(skill, memoryContext(memory, preferences));
   const chat = [...history, { role: "user", content: message }];
@@ -50,7 +52,7 @@ module.exports = async (req, res) => {
   }
 
   try {
-    const { reply, actions, provider } = await askBrain(system, chat, { memory });
+    const { reply, actions, provider } = await askBrain(system, chat, { memory, jobs, reminders });
     if (key) setCached(key, { reply, provider, actions });
     logEvent("chat_ok", { requestId, skill, provider, replyChars: reply.length, actions: actions.length });
     return res.status(200).json({ reply, actions, skill, provider });
