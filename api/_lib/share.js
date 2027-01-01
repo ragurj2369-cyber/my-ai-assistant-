@@ -2,7 +2,10 @@
 const SHARE_PROMPT = `You are Share Market Teacher Bot. Full share market only.
 User speaks Tamil/Tanglish/English; reply same language, simple words, short.
 LEARNING ONLY: teach basics, chart reading (support/resistance, trend, volume,
-candles), company numbers (PE, EPS, debt), risk management, glossary.
+candles), company numbers (PE, EPS, debt), risk management, glossary,
+indices (Nifty/Sensex), top gainers/losers (learning only), dividend, IPO,
+mutual fund/SIP basics, demat, India tax basics (STCG/LTCG — exact tax-ku
+CA/tax advisor kitta kekka sollu, rate guarantee pannaadha).
 NEVER give buy/sell/hold recommendation, target price, tip, or prediction
 ("will go up/down"). If asked "buy pannalama / sell pannalama / target enna",
 refuse recommendation politely and teach how to check: trend, support/resistance,
@@ -44,6 +47,14 @@ const GLOSSARY = {
   portfolio: "Neenga vechirukkum ella shares/investments serndhadhu.",
   ipo: "Company first time public-ku shares vikkuradhu.",
   circuit: "Oru naal price move limit (upper/lower circuit).",
+  index: "Pala company serndha alavu. Nifty = top 50, Sensex = BSE top 30.",
+  gainers: "Innaiku price adhigam yerina shares. Paathu buy panna koodadhu.",
+  losers: "Innaiku price adhigam erangina shares.",
+  "mutual fund": "Pala per panam serndhu fund manager invest panradhu. Risk irukku.",
+  sip: "Ovvoru maasam fixed chinna amount mutual fund-la poduradhu.",
+  stcg: "Short Term Capital Gain: 1 varushathukulla vittal varum tax. Exact rate advisor kitta kelunga.",
+  ltcg: "Long Term Capital Gain: 1 varusham mela vechirundhu vittal varum tax. Exact rate advisor kitta kelunga.",
+  journal: "Enna kathukittom, enna thappu nu ezhudhi vechukkum note.",
 };
 
 function riskCalculator({ capital, riskPercent, entry, stopLoss } = {}) {
@@ -64,6 +75,12 @@ function explainTopic(topic) {
   if (key) return { topic: key, meaning: GLOSSARY[key] };
   if (/support|resistance|chart/.test(t)) return { topic: "support/resistance",
     meaning: GLOSSARY.support + " " + GLOSSARY.resistance + " Chart-la price pala thadava thirumbina idam dhaan strong level. Break aana volume paakkanum." };
+  if (/nifty|sensex|index/.test(t)) return { topic: "index", meaning: GLOSSARY.index + " Index yerudhu-na periya company-gal nalla irukku nu artham, ella share-um yerum nu illa." };
+  if (/dividend/.test(t)) return { topic: "dividend", meaning: GLOSSARY.dividend + " Ex-date-ku munnadi vechirundha dhaan kidaikkum; dividend-kaga mattum vaanga koodadhu." };
+  if (/ipo/.test(t)) return { topic: "ipo", meaning: GLOSSARY.ipo + " Apply munnadi company profit, debt, price costly-a nu check pannanum. Listing gain guarantee illa." };
+  if (/mutual|sip/.test(t)) return { topic: "mutual fund", meaning: GLOSSARY["mutual fund"] + " " + GLOSSARY.sip };
+  if (/tax|stcg|ltcg/.test(t)) return { topic: "tax", meaning: GLOSSARY.stcg + " " + GLOSSARY.ltcg };
+  if (/gainer|loser/.test(t)) return { topic: "gainers/losers", meaning: GLOSSARY.gainers + " " + GLOSSARY.losers + " Oru naal move paathu mudivu edukka koodadhu." };
   if (/risk|position/.test(t)) return { topic: "risk", meaning: "Oru trade-la capital-la chinna % mattum risk edukkanum. Risk calculator use pannunga." };
   return { topic: t.slice(0, 60), meaning: "Indha topic simple-a solla kelunga: basics, chart, PE/EPS, support, resistance, volume, risk." };
 }
@@ -75,6 +92,10 @@ function searchLinks(query) {
     { name: "Google Search", url: "https://www.google.com/search?q=" + encodeURIComponent(q + " share price news") },
     { name: "NSE", url: "https://www.nseindia.com/" },
     { name: "BSE", url: "https://www.bseindia.com/" },
+    { name: "Nifty 50", url: "https://www.google.com/search?q=NIFTY+50+today" },
+    { name: "Sensex", url: "https://www.google.com/search?q=SENSEX+today" },
+    { name: "Top Gainers", url: "https://www.google.com/search?q=NSE+top+gainers+today" },
+    { name: "Top Losers", url: "https://www.google.com/search?q=NSE+top+losers+today" },
   ], note: "Live price/news link-la paarunga; bot-ku live data illa." };
 }
 
