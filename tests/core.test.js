@@ -43,12 +43,12 @@ test("quote calculator totals", () => {
   assert.equal(q.labourTotal, 600);
   assert.equal(q.grandTotal, 1400);
 });
-test("memory tools return phone actions", () => {
-  const save = executeTool("save_memory", { text: "Shop in Thoraipakkam" }, { memory: [] });
+test("memory tools return phone actions", async () => {
+  const save = await executeTool("save_memory", { text: "Shop in Thoraipakkam" }, { memory: [] });
   assert.equal(save.action.type, "save_memory");
-  const forget = executeTool("forget_memory", { query: "shop" }, { memory: [] });
+  const forget = await executeTool("forget_memory", { query: "shop" }, { memory: [] });
   assert.equal(forget.action.needsConfirm, true);
-  const notes = executeTool("read_notes", {}, { memory: [] });
+  const notes = await executeTool("read_notes", {}, { memory: [] });
   assert.ok(notes.result.includes("Taj Electrical"));
 });
 test("recall finds matching memory", () => {
@@ -76,4 +76,13 @@ test("response cache: hit, context-sensitive, no actions, skip save/forget", () 
   assert.equal(shouldCache("idha save pannu"), false);
   assert.equal(shouldCache("fan charge evvalavu?"), true);
   clearCache();
+});
+
+test("github hand: path safety + no-token error", async () => {
+  const { safePath, githubCommit } = require("../api/_lib/github");
+  assert.equal(safePath("../etc/passwd"), null);
+  assert.equal(safePath(".env"), null);
+  assert.equal(safePath("api/test.js"), "api/test.js");
+  const out = await githubCommit({ path: "x.js", content: "hi" }, {});
+  assert.equal(out.ok, false);
 });
