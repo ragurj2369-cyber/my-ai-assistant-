@@ -1,6 +1,12 @@
 <!doctype html><html lang="ta"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Share Market Bot — Learning</title>
+<title>Share Marketing Bot — Learning</title>
+<link rel="manifest" href="/share-manifest.json">
+<link rel="icon" href="/icon-192.png">
+<meta name="theme-color" content="#0a3d24">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Share Bot">
 <style>
 *{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:#07130d;color:#eafff2}
 header{padding:22px 16px;background:linear-gradient(135deg,#063,#0a3d24)}h1{margin:0;font-size:26px}
@@ -13,9 +19,11 @@ a{color:#7dffb0}.row{display:flex;gap:8px;flex-wrap:wrap}.pill{padding:10px 14px
 .me{background:#0b4d2a!important;text-align:right}small{opacity:.85}li{margin:8px 0}
 canvas{width:100%;height:180px;background:#081a10;border-radius:14px}
 </style></head><body>
-<header><h1>📈 Share Market Bot</h1><small>Full share market mattum • Tamil / Tanglish • Learning only</small></header>
+<header><h1>📈 Share Marketing Bot</h1><small>Full share market mattum • Tamil / Tanglish • Learning only</small></header>
 <div class="warn">⚠️ Idhu learning mattum. Buy/sell advice illa, prediction illa. Share market-la money loss varalam.</div>
 <main>
+<button id="installBtn" style="width:100%;display:none">📲 App Download / Install Pannunga</button>
+<p id="installHint" style="display:none"><small>Chrome menu (⋮) → Add to Home screen / Install app tap pannunga.</small></p>
 <section class="card"><h3>🤖 Group Bots — 5 bots serndhu analyze pannum</h3>
 <div class="grid">
 <button data-bot="Chart Bot">📊 Chart Bot<small style="display:block">Trend • S/R • Volume</small></button>
@@ -124,4 +132,13 @@ c.strokeStyle="#ff5a5a";c.beginPath();c.moveTo(0,145);c.lineTo(700,145);c.stroke
 c.fillStyle="#ff5a5a";c.fillText("Support",10,168);
 c.strokeStyle="#fff";c.beginPath();
 [120,70,110,45,100,60,130,80,50,105,65,120].forEach((y,i)=>{const x=i*62+20;i?c.lineTo(x,y):c.moveTo(x,y)});c.stroke();
+
+// PWA install
+let deferredInstall=null;
+if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e;$('installBtn').style.display='block';});
+if(!window.matchMedia('(display-mode: standalone)').matches)setTimeout(()=>{if(!deferredInstall)$('installHint').style.display='block'},1500);
+$('installBtn').onclick=async()=>{if(!deferredInstall){$('installHint').style.display='block';return}
+ deferredInstall.prompt();await deferredInstall.userChoice;deferredInstall=null;$('installBtn').style.display='none';};
+window.addEventListener('appinstalled',()=>{$('installBtn').style.display='none';$('installHint').style.display='none';});
 </script></body></html>
