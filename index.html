@@ -90,10 +90,12 @@ function applyActions(actions) {
 async function send(message) {
   addMsg(message, "user");
   statusEl.textContent = "Thinking…";
+  let pw = localStorage.getItem(LS.pw);
+  if (!pw) { pw = prompt("App password"); if (pw) localStorage.setItem(LS.pw, pw); }
   try {
     const res = await fetch("/api/chat", {
       method:"POST",
-      headers:{ "Content-Type":"application/json" },
+      headers:{ "Content-Type":"application/json", "x-app-password": pw || "" },
       // Faster replies: send only last 6 history items (server caps too).
       body: JSON.stringify({ message, history: history.slice(-6), memory, preferences }),
     });
@@ -107,6 +109,7 @@ async function send(message) {
     speak(data.reply);
     if (Notification?.permission === "granted" && document.hidden) new Notification("Jarvis reply ready");
   } catch (e) {
+    if (String(e.message).includes("password")) localStorage.removeItem(LS.pw);
     addMsg("Error: " + e.message, "ai"); statusEl.textContent = "Error";
   }
 }
