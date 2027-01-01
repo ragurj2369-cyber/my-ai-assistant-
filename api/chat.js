@@ -2,10 +2,10 @@
 // Concepts wired here: kill switch (25), identity/password (19),
 // rate limit + input limits (20/22), router+skills (8/13),
 // memory context (7/9/10), fallback brain (6/17), structured logs (26).
-const { killSwitchOn, passwordOk, rateLimited, validateInput, cleanHistory, cleanMemory } = require("./_lib/guardrails");
+const { killSwitchOn, passwordOk, rateLimited, validateInput, cleanHistory, cleanMemory, cleanImage } = require("./_lib/guardrails");
 const { memoryContext } = require("./_lib/memory");
 const { routeSkill, systemPrompt } = require("./_lib/skills");
-const { askBrain } = require("./_lib/providers");
+const { askBrain, askGeminiVision } = require("./_lib/providers");
 const { shouldCache, cacheKey, getCached, setCached } = require("./_lib/cache");
 const { logEvent } = require("./_lib/log");
 
@@ -36,13 +36,15 @@ module.exports = async (req, res) => {
   const cleanList = (v) => Array.isArray(v) ? v.filter(x => x && typeof x.text === "string").slice(0, 10).map(x => ({ text: x.text.slice(0, 300), amount: x.amount || "", when: x.when || "", done: !!x.done })) : [];
   const jobs = cleanList(body.jobs), reminders = cleanList(body.reminders);
   const expenses = cleanList(body.expenses), customers = Array.isArray(body.customers) ? body.customers.filter(x=>x&&typeof x.name==="string").slice(0,10).map(x=>({name:x.name.slice(0,80),area:String(x.area||"").slice(0,80),phone:String(x.phone||"").slice(0,15)})) : [];
+  const image = cleanImage(body.image);
+  if (image && image.error) return res.status(400).json({ error: image.error });
   const skill = routeSkill(message);
   const system = systemPrompt(skill, memoryContext(memory, preferences));
   const chat = [...history, { role: "user", content: message }];
 
   // Faster replies: identical repeat question (same context) returns the
   // cached answer instantly. Password + rate limit above still apply.
-  const useCache = shouldCache(message);
+  const useCache = !image && shouldCache(message);
   const key = useCache ? cacheKey({ skill, message, history, memory, preferences }) : null;
   if (key) {
     const hit = getCached(key);
@@ -53,7 +55,17 @@ module.exports = async (req, res) => {
   }
 
   try {
-    const { reply, actions, provider } = await askBrain(system, chat, { memory, jobs, reminders, expenses, customers });
+    let out;
+    if (image) {
+      try { out = await askGeminiVision(system, message, image); }
+      catch (e) {
+        logEvent("vision_fail", { requestId, error: String(e.message || e).slice(0, 120) });
+        return res.status(200).json({ reply: "Photo paaka mudiyala bro — Gemini vision key/model work aagala. Photo preview mattum dhaan ippo. Photo-la enna irukku nu sollunga, naan help panren.", actions: [], skill, provider: "none" });
+      }
+    } else {
+      out = await askBrain(system, chat, { memory, jobs, reminders, expenses, customers });
+    }
+    const { reply, actions, provider } = out;
     if (key) setCached(key, { reply, provider, actions });
     logEvent("chat_ok", { requestId, skill, provider, replyChars: reply.length, actions: actions.length });
     return res.status(200).json({ reply, actions, skill, provider });
