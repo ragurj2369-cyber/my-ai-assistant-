@@ -51,3 +51,22 @@ test('share bot PWA installable', () => {
   const sw = fs.readFileSync(__dirname + '/../sw.js', 'utf8');
   assert.match(sw, /\/api\//); // API never cached
 });
+
+test("audit: missing options + dead buttons fixed", () => {
+  const fs = require("fs");
+  const html = fs.readFileSync(__dirname + "/../share.html", "utf8");
+  for (const x of ["Nifty 50","Sensex","Top Gainers","Top Losers","IPO","Dividend","Mutual Fund","Tax Basics","Journal","share_journal","renderBots","data-bot","analyze"])
+    assert.ok(html.includes(x), x);
+  assert.match(html, /querySelectorAll\("\[data-bot\]"\)/); // 5 bot buttons wired
+  assert.match(html, /\$\("analyze"\)\.onclick/); // deep analyze wired
+  assert.match(html, /function renderBots/); // was undefined -> reply crash
+  assert.match(html, /jarvis_pw/); assert.match(html, /SpeechRecognition/);
+  assert.match(html, /installBtn/); assert.match(html, /calcOut/); assert.match(html, /share_watchlist/);
+});
+test("audit: backend topics indices/dividend/ipo/mf/tax", () => {
+  for (const t of ["nifty enna","dividend enna","ipo enna","mutual fund sip","tax stcg","top gainers"])
+    assert.ok(explainTopic(t).meaning.length > 20, t);
+  const s = searchLinks("TCS");
+  assert.ok(s.links.some(l => l.name === "Nifty 50"));
+  assert.ok(s.links.some(l => l.name === "Top Losers"));
+});
