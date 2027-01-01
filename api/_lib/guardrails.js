@@ -1,0 +1,74 @@
+// Concepts 18,19,20,22,25: output validation, identity, guardrails,
+// cost control, kill switch.
+const crypto = require("crypto");
+
+const LIMITS = {
+  maxMessageChars: 2000,
+  maxHistoryItems: 10,
+  maxHistoryCharsEach: 2000,
+  maxMemoryItems: 100,
+  maxMemoryCharsEach: 500,
+  maxReplyChars: 4000,
+  maxOutputTokens: 700,
+  ratePerMinute: 20,
+};
+
+function killSwitchOn(env = process.env) {
+  return env.ASSISTANT_KILL_SWITCH === "1" || env.ASSISTANT_KILL_SWITCH === "true";
+}
+
+// Constant-time password check (Concept 19/20)
+function passwordOk(given, expected) {
+  if (!expected || !given) return false;
+  const a = Buffer.from(String(given));
+  const b = Buffer.from(String(expected));
+  if (a.length !== b.length) return false;
+  return crypto.timingSafeEqual(a, b);
+}
+
+// In-memory rate limit. Honest limit: on Vercel each serverless instance
+// has its own memory, so this slows abuse but is not a hard global limit.
+const buckets = new Map();
+function rateLimited(ip, now = Date.now()) {
+  const list = (buckets.get(ip) || []).filter((t) => now - t < 60000);
+  list.push(now);
+  buckets.set(ip, list);
+  return list.length > LIMITS.ratePerMinute;
+}
+
+function validateInput(body) {
+  if (!body || typeof body.message !== "string") return "message required";
+  const msg = body.message.trim();
+  if (!msg) return "message empty";
+  if (msg.length > LIMITS.maxMessageChars) return "message too long";
+  return null;
+}
+
+function cleanHistory(history) {
+  if (!Array.isArray(history)) return [];
+  return history
+    .filter((m) => m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string")
+    .slice(-LIMITS.maxHistoryItems)
+    .map((m) => ({ role: m.role, content: m.content.slice(0, LIMITS.maxHistoryCharsEach) }));
+}
+
+function cleanMemory(memory) {
+  if (!Array.isArray(memory)) return [];
+  return memory
+    .filter((m) => m && typeof m.text === "string" && m.text.trim())
+    .slice(-LIMITS.maxMemoryItems)
+    .map((m) => ({ id: String(m.id || ""), text: m.text.slice(0, LIMITS.maxMemoryCharsEach) }));
+}
+
+// Concept 18: output validation — reject empty, cap length, strip anything
+// that looks like a leaked API key.
+function validateOutput(text) {
+  if (!text || typeof text !== "string" || !text.trim()) return null;
+  let out = text
+    .replace(/\b(sk|gsk|AIza)[A-Za-z0-9_\-]{10,}\b/g, "[hidden]")
+    .trim();
+  if (out.length > LIMITS.maxReplyChars) out = out.slice(0, LIMITS.maxReplyChars) + "…";
+  return out || null;
+}
+
+module.exports = { LIMITS, killSwitchOn, passwordOk, rateLimited, validateInput, cleanHistory, cleanMemory, validateOutput };
