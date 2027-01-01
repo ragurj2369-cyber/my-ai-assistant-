@@ -251,3 +251,81 @@ test("agent loop: step limit gives honest summary, frontend confirm/steps", asyn
   assert.ok(chat.includes("agent: true") && chat.includes("agentSteps"));
   assert.equal(shouldCache("confirm pannu whatsapp"), false);
 });
+
+test("providers: ChatGPT/Claude/Copilot-Azure optional, router, honest note", async () => {
+  const P = require("../api/_lib/providers");
+  const realFetch = global.fetch;
+  const calls = [];
+  const json = (obj) => ({ ok: true, status: 200, json: async () => obj });
+  try {
+    // ChatGPT only
+    global.fetch = async (url, opt) => { calls.push({ url, opt });
+      return json({ choices: [{ message: { role: "assistant", content: "ChatGPT reply ₹600" } }] }); };
+    let out = await P.askBrain("sys", [{ role: "user", content: "hi" }], { userMessage: "hi" },
+      { OPENAI_API_KEY: "test-openai" }, null, { agent: true });
+    assert.equal(out.provider, "openai");
+    assert.ok(calls[0].url.includes("api.openai.com"));
+    assert.equal(calls[0].opt.headers.Authorization, "Bearer test-openai");
+    assert.equal(JSON.parse(calls[0].opt.body).model, "gpt-4o-mini");
+
+    // Claude only, with tool call through agent loop (approval gate path)
+    calls.length = 0;
+    let n = 0;
+    global.fetch = async (url, opt) => { calls.push({ url, opt }); n++;
+      return json(n === 1
+        ? { content: [{ type: "tool_use", id: "t1", name: "calculator", input: { expression: "600+100" } }] }
+        : { content: [{ type: "text", text: "Claude mudinjiduchu ₹700" }] }); };
+    out = await P.askBrain("sys", [{ role: "user", content: "rate calculate" }],
+      { userMessage: "rate calculate" }, { ANTHROPIC_API_KEY: "test-claude" }, null, { agent: true });
+    assert.equal(out.provider, "claude");
+    assert.ok(out.reply.includes("₹700"));
+    assert.equal(out.steps[0].status, "done");
+    assert.ok(calls[0].url.includes("api.anthropic.com"));
+    assert.equal(calls[0].opt.headers["x-api-key"], "test-claude");
+    const body2 = JSON.parse(calls[1].opt.body);
+    assert.ok(JSON.stringify(body2.messages).includes("tool_result"));
+    assert.ok(JSON.stringify(body2.messages).includes("700"));
+
+    // Router: user names Claude -> Claude first even though Groq set
+    calls.length = 0;
+    global.fetch = async (url, opt) => { calls.push({ url, opt });
+      return json({ content: [{ type: "text", text: "Claude first" }] }); };
+    out = await P.askBrain("sys", [{ role: "user", content: "Claude-la kelu" }],
+      { userMessage: "Claude-la kelu" },
+      { GROQ_API_KEY: "g", ANTHROPIC_API_KEY: "test-claude" }, null, { agent: true });
+    assert.equal(out.provider, "claude");
+    assert.equal(calls.length, 1);
+    assert.equal(P.preferredProvider({ userMessage: "ChatGPT use pannu" }, {}), "openai");
+    assert.equal(P.preferredProvider({ userMessage: "Copilot use pannu" }, {}), "azure");
+    assert.equal(P.preferredProvider({ userMessage: "hi" }, { AI_PROVIDER: "claude" }), "claude");
+
+    // Copilot slot via Azure OpenAI
+    calls.length = 0;
+    global.fetch = async (url, opt) => { calls.push({ url, opt });
+      return json({ choices: [{ message: { role: "assistant", content: "Azure reply" } }] }); };
+    out = await P.askBrain("sys", [{ role: "user", content: "hi" }], { userMessage: "Copilot use pannu" },
+      { AZURE_OPENAI_API_KEY: "test-azure", AZURE_OPENAI_ENDPOINT: "https://example.openai.azure.com/",
+        AZURE_OPENAI_DEPLOYMENT: "gpt-dep" }, null, { agent: true });
+    assert.equal(out.provider, "azure");
+    assert.ok(calls[0].url.includes("/openai/deployments/gpt-dep/chat/completions?api-version="));
+    assert.equal(calls[0].opt.headers["api-key"], "test-azure");
+    assert.ok(!calls[0].opt.headers.Authorization);
+
+    // Copilot alone: honest plain message, no fake provider
+    await assert.rejects(
+      P.askBrain("sys", [{ role: "user", content: "hi" }], {}, { COPILOT_API_KEY: "x" }),
+      /public consumer API illa/);
+    await assert.rejects(
+      P.askBrain("sys", [{ role: "user", content: "hi" }], {},
+        { AZURE_OPENAI_API_KEY: "x" }),
+      /AZURE_OPENAI_ENDPOINT/);
+
+    // Status: names only, no key values
+    const st = P.providerStatus({ OPENAI_API_KEY: "secret-openai", ANTHROPIC_API_KEY: "secret-claude" });
+    assert.equal(st.find((x) => x.name === "chatgpt").configured, true);
+    assert.equal(st.find((x) => x.name === "claude").configured, true);
+    assert.equal(st.find((x) => x.name === "copilot-azure").configured, false);
+    assert.ok(!JSON.stringify(st).includes("secret-"));
+    assert.ok(P.COPILOT_NOTE.includes("Azure OpenAI"));
+  } finally { global.fetch = realFetch; }
+});
