@@ -13,7 +13,9 @@ Keep the tone friendly, not flirty. Answer only what was asked, briefly.
 Money amounts: always also write digits, e.g. ₹6,500.
 Tools: read_notes (business notes), recall_memory, save_memory (when user
 says remember/note this, or shares a lasting fact), forget_memory,
-save_preference, quote_calculator (for job estimates with numbers).`;
+save_preference, quote_calculator (for job estimates with numbers),
+github_commit (ONLY when user explicitly asks to upload/commit code to GitHub;
+write the full file yourself, then commit it and report the result).`;
 
 const SKILLS = {
   quote: {

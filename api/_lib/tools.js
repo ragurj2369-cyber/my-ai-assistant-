@@ -3,6 +3,7 @@
 // Concept 14: human collaboration — forget_memory needs user confirmation
 // on the phone before it is applied.
 const { readNotes, recall } = require("./memory");
+const { githubCommit } = require("./github");
 
 const TOOLS = [
   { type: "function", function: { name: "read_notes", description: "Read saved business notes file.", parameters: { type: "object", properties: {} } } },
@@ -10,6 +11,7 @@ const TOOLS = [
   { type: "function", function: { name: "save_memory", description: "Save a lasting fact to remember.", parameters: { type: "object", properties: { text: { type: "string" } }, required: ["text"] } } },
   { type: "function", function: { name: "forget_memory", description: "Forget memories matching text. User must confirm on phone.", parameters: { type: "object", properties: { query: { type: "string" } }, required: ["query"] } } },
   { type: "function", function: { name: "save_preference", description: "Save a user preference, e.g. reply style.", parameters: { type: "object", properties: { key: { type: "string" }, value: { type: "string" } }, required: ["key", "value"] } } },
+  { type: "function", function: { name: "github_commit", description: "Write/commit a code or text file to the user's GitHub repo. ONLY when user explicitly asks to upload/commit/save code to GitHub. Give full file content.", parameters: { type: "object", properties: { path: { type: "string" }, content: { type: "string" }, message: { type: "string" } }, required: ["path", "content"] } } },
   { type: "function", function: { name: "quote_calculator", description: "Calculate a job quote total.", parameters: { type: "object", properties: { items: { type: "array", items: { type: "object", properties: { name: { type: "string" }, qty: { type: "number" }, materialPrice: { type: "number" }, labour: { type: "number" } }, required: ["name"] } } }, required: ["items"] } } },
 ];
 
@@ -27,7 +29,7 @@ function quoteCalculator(items) {
 }
 
 // Returns { result: string for the model, action?: object for the phone }
-function executeTool(name, args, ctx) {
+async function executeTool(name, args, ctx) {
   args = args || {};
   switch (name) {
     case "read_notes":
@@ -53,6 +55,10 @@ function executeTool(name, args, ctx) {
       if (!key || !value) return { result: "preference incomplete" };
       return { result: `preference saved: ${key} = ${value}`,
                action: { type: "save_preference", key, value } };
+    }
+    case "github_commit": {
+      const out = await githubCommit(args);
+      return { result: out.ok ? `GitHub commit done: ${out.path} (${out.commit}) ${out.url || ""}` : "GitHub commit failed: " + out.error };
     }
     case "quote_calculator":
       return { result: JSON.stringify(quoteCalculator(args.items)) };

@@ -34,7 +34,7 @@ async function runOpenAIStyle(name, url, model, key, system, chat, ctx) {
     for (const call of msg.tool_calls) {
       let args = {};
       try { args = JSON.parse(call.function.arguments || "{}"); } catch { /* keep {} */ }
-      const { result, action } = executeTool(call.function.name, args, ctx);
+      const { result, action } = await executeTool(call.function.name, args, ctx);
       if (action) actions.push(action);
       messages.push({ role: "tool", tool_call_id: call.id, content: String(result).slice(0, 2000) });
     }
