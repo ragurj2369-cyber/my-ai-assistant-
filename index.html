@@ -2,6 +2,7 @@
 <html lang="ta">
 <head>
 <meta charset="UTF-8">
+<meta http-equiv="Cache-Control" content="no-cache">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AI Assistant — Jarvis</title>
 <link rel="manifest" href="/manifest.json">
@@ -153,8 +154,9 @@ function speak(text) {
 function listen(){
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SR) return alert("Voice not supported in this browser");
-  recog = new SR(); recog.lang = "ta-IN"; recog.interimResults = false;
-  recog.onresult = (e) => { const t=e.results[0][0].transcript;
+  recog = new SR(); recog.lang = "ta-IN"; recog.interimResults = true; let finalText="";
+  recog.onresult = (e) => { let t=""; for (const r of e.results) t += r[0].transcript;
+    statusEl.textContent = t; if (!e.results[e.results.length-1].isFinal) return; finalText=t;
     if (/niruthu|stop|mudichidu/i.test(t)) { handsFree=false; statusEl.textContent="Stopped"; return; }
     send(t); };
   recog.onerror = () => { if (handsFree) setTimeout(listen, 800); };
