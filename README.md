@@ -25,7 +25,7 @@ innum podala — neenga okay sonna dhaan podanum.
 - `index.html` — Tamil chat/voice page. Memory, preferences, history and
   feedback are saved in the phone browser (localStorage).
 - `api/chat.js` — serverless API. Password check, rate limit, kill switch.
-- `api/_lib/providers.js` — Groq → Gemini → OpenRouter fallback.
+- `api/_lib/providers.js` — provider router: Groq → Gemini → OpenRouter → ChatGPT (`OPENAI_API_KEY`) → Claude (`ANTHROPIC_API_KEY`) → Copilot slot (Azure OpenAI). Naming one in chat ("Claude-la kelu") or `AI_PROVIDER` pin puts it first; rest are fallback. Copilot has no public consumer API — the slot needs Azure OpenAI key+endpoint+deployment, else it says so plainly.
 - `api/_lib/skills.js` — router picks quote / customer / tip / general skill.
 - `api/_lib/tools.js` — read_notes, recall/save/forget memory,
   save_preference, quote_calculator.
@@ -33,7 +33,7 @@ innum podala — neenga okay sonna dhaan podanum.
 
 ## Setup (Vercel env vars — values never go in GitHub)
 
-`APP_PASSWORD`, `GROQ_API_KEY`, `GEMINI_API_KEY`, `OPENROUTER_API_KEY`
+`APP_PASSWORD`, `GROQ_API_KEY`, `GEMINI_API_KEY`, `OPENROUTER_API_KEY` (optional paid: `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, Azure OpenAI trio for Copilot slot — see `.env.example`)
 (see `.env.example`). Optional: model overrides, `ASSISTANT_KILL_SWITCH=1`
 to switch the assistant off instantly.
 
@@ -53,7 +53,7 @@ they are marked from the app's basic equivalents only.
 | # | Concept | Status | How / why |
 |---|---------|--------|-----------|
 | 1–5 | (not in photos) core chat basics | Partial | Chat, voice, password, history exist; exact 1–5 unknown |
-| 6 | Brain / model adapter | Done | One interface: Groq, Gemini, OpenRouter (`providers.js`) |
+| 6 | Brain / model adapter | Done | One interface/router: Groq, Gemini, OpenRouter, ChatGPT, Claude, Copilot-via-Azure (`providers.js`) |
 | 7 | Memory | Done* | Phone localStorage + editable `notes.txt`. *Server DB needs free signup (Neon/Upstash) — upgrade path noted in `memory.js` |
 | 8 | Skills | Done | Quote, customer-reply, daily-tip skill prompts |
 | 9 | State persistence | Done | History + memory + prefs survive reload (localStorage) |
@@ -64,7 +64,7 @@ they are marked from the app's basic equivalents only.
 | 14 | Human collaboration | Done | Forget-memory needs phone confirmation; clear-data confirm |
 | 15 | Notifications | Partial | Browser notification when reply ready (permission-based); no push server on free tier |
 | 16 | Error handling | Done | Timeouts, provider errors, friendly error replies |
-| 17 | Model fallback | Done | Groq → Gemini → OpenRouter |
+| 17 | Model fallback | Done | Groq → Gemini → OpenRouter → ChatGPT → Claude → Azure/Copilot slot; named provider first |
 | 18 | Output validation | Done | Empty/length checks, leaked-key stripping |
 | 19 | Identity & permissions | Partial | App password (constant-time check); single user, no multi-user roles |
 | 20 | Guardrails & security | Done | Password, rate limit, input limits, no keys in code/logs |

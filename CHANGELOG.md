@@ -24,3 +24,8 @@
 - Ask only for risky/send/payment: forget/delete, GitHub commit, WhatsApp/email send-open — user explicitly ketta dhaan auto, illana phone-la Confirm button varum. Payment wording eppavum oru confirm.
 - Tools thani folder: api/_lib/tools/{definitions,calc,datetime,business,links,index}.js + risk levels; api/_lib/tools.js shim, pazhaya imports break aagadhu. Vercel-safe (plain CommonJS).
 - Honest limit: live browsing / vera app control / auto-send / payment execution illa — links/drafts/phone actions mattum.
+
+## AI providers: ChatGPT + Claude + Gemini + Copilot slot
+- Router (api/_lib/providers.js): Groq -> Gemini -> OpenRouter -> ChatGPT (OPENAI_API_KEY) -> Claude (ANTHROPIC_API_KEY) -> Copilot slot (Azure OpenAI). Best available first; user names one ("Claude-la kelu" / "ChatGPT use pannu") or AI_PROVIDER pin -> that one first, others fallback. Keys env only, no keys in code.
+- Claude: Anthropic Messages API + same agent tool loop, so safe work auto, risky/send/payment approval gate (Confirm button) applies same as Groq/ChatGPT/Azure.
+- Copilot honest: public consumer/Microsoft 365 Copilot API illa, subscription vechu direct connect mudiyaadhu. Azure OpenAI key+endpoint+deployment set panna mattum Copilot slot work aagum; illana plain message.
