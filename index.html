@@ -61,7 +61,7 @@ details summary{font-weight:800;cursor:pointer;padding:4px 0}
 
   <section class="card">
     <h3>🤖 Agent Mode — velaiya sollunga, step-step-a seiven</h3>
-    <ol class="steps"><li>Velaiya sollunga / Mic-la pesunga</li><li>Naan plan + rate + message ready pannuven</li><li>Neenga OK sonna, next step pogum</li></ol>
+    <ol class="steps"><li>Velaiya sollunga / Mic-la pesunga</li><li>Naan yosichi plan panni, safe velai ellam naane seiven</li><li>Send / payment / risky step mattum unga confirm keppen</li></ol>
     <div class="grid" style="margin-top:12px">
       <button class="big" data-ask="Enakku oru agent plan ready pannu: innaiku velai ellam step step-a sollu">📋 Agent Plan<small>Velai plan ready pannu</small></button>
       <button class="big" data-ask="Innaiku daily business briefing sollu: pending velai, payment, follow-up, YouTube tip">☀️ Daily Briefing<small>Innaiku summary</small></button>
@@ -275,6 +275,14 @@ function applyActions(actions){
     else if(a.type==="open_url"){openUrlAction(a);}
     else if(a.type==="add_expense"){expenses.unshift({text:a.text,amount:a.amount,at:Date.now()});save(LS.exp,expenses);statusEl.textContent="Expense added ₹"+a.amount;}
     else if(a.type==="add_customer"){customers.unshift({name:a.name,area:a.area||"",phone:a.phone||"",at:Date.now()});save(LS.cust,customers);statusEl.textContent="Customer added";}
+    else if(a.type==="agent_confirm"){
+      const d=document.createElement("div");d.className="msg ai";
+      d.textContent="⏳ Confirm venum bro: "+(a.summary||a.tool)+" ";
+      const b=document.createElement("button");b.textContent="✅ Confirm pannu";
+      b.style.cssText="margin-left:8px;padding:8px 14px;border-radius:10px;font-weight:800";
+      b.onclick=()=>{b.disabled=true;b.textContent="Confirm aachu…";send(a.confirmText||("Confirm pannu: "+(a.summary||a.tool)));};
+      d.appendChild(b);chatEl.appendChild(d);mainEl.scrollTop=mainEl.scrollHeight;
+      statusEl.textContent="Confirm waiting: "+a.tool;}
     else if(a.type==="forget_memory"){
       if(confirm("Forget memories matching: "+a.query+" ?")){
         lastUndo={type:"forget_memory",removed:memory.filter(m=>m.text.toLowerCase().includes(a.query.toLowerCase()))};
@@ -314,6 +322,8 @@ async function send(message,image){
     const data=await res.json();
     if(!res.ok)throw new Error(data.error||"error");
     applyActions(data.actions);addMsg(data.reply,"ai");
+    if(data.agentSteps&&data.agentSteps.length){const icon={done:"✅",error:"⚠️",needs_confirm:"⏳",skipped_duplicate:"↩️",skipped_limit:"⛔"};
+      addMsg("🤖 Steps: "+data.agentSteps.map(x=>(icon[x.status]||"•")+" "+x.tool).join(" → "),"ai");}
     history.push({role:"user",content:message},{role:"assistant",content:data.reply});
     history=history.slice(-50);save(LS.hist,history);
     statusEl.textContent="Ready · "+(data.skill||"general");

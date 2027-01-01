@@ -18,3 +18,9 @@
 - Voice/text local commands: "search pannu X", "youtube search X", "maps X", "whatsapp open", "youtube studio open", "call 10digit" — AI wait illama auto open. Tool actions (WhatsApp/email/calendar/search) auto open_url, popup block-na tap link.
 - Code skill: voice-la code ezhudha, GitHub upload-ku github_commit; auto upload-ku Vercel GITHUB_TOKEN one-time venum.
 - Honest limit: other apps/accounts control, live browsing, email auto-send — server/keys illama mudiyaadhu.
+
+## Auto-think agent loop + tools folder
+- Agent loop (api/_lib/agent.js): plan -> choose tools -> do safe steps automatically -> check result -> continue (max 6 steps / 10 tool calls, duplicate calls skipped, failure retry guidance, honest partial summary at limit). Steps trace (agentSteps) phone-la kaattum.
+- Ask only for risky/send/payment: forget/delete, GitHub commit, WhatsApp/email send-open — user explicitly ketta dhaan auto, illana phone-la Confirm button varum. Payment wording eppavum oru confirm.
+- Tools thani folder: api/_lib/tools/{definitions,calc,datetime,business,links,index}.js + risk levels; api/_lib/tools.js shim, pazhaya imports break aagadhu. Vercel-safe (plain CommonJS).
+- Honest limit: live browsing / vera app control / auto-send / payment execution illa — links/drafts/phone actions mattum.
