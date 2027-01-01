@@ -86,3 +86,20 @@ test("github hand: path safety + no-token error", async () => {
   const out = await githubCommit({ path: "x.js", content: "hi" }, {});
   assert.equal(out.ok, false);
 });
+
+test("agent tools: job, reminder, briefing, plan, search link", async () => {
+  const job = await executeTool("add_job", { text: "Karapakkam fan repair", amount: 600 }, {});
+  assert.equal(job.action.type, "add_job"); assert.equal(job.action.amount, 600);
+  const rem = await executeTool("add_reminder", { text: "Kumar payment", when: "naalaiku" }, {});
+  assert.equal(rem.action.type, "add_reminder");
+  const brief = await executeTool("daily_briefing", {}, { jobs: [{ text: "fan", done: false }], reminders: [], memory: [{ text: "shop" }] });
+  assert.ok(brief.result.includes("fan"));
+  const plan = await executeTool("task_plan", { goal: "CCTV velai", steps: ["photo kelu", "rate sollu"] }, {});
+  assert.ok(plan.result.includes("NEXT: photo kelu"));
+  const link = await executeTool("web_search_link", { query: "cctv camera price" }, {});
+  assert.ok(link.result.includes("google.com/search?q=cctv%20camera%20price"));
+  assert.equal(routeSkill("agent plan ready pannu"), "planner");
+  assert.equal(routeSkill("daily briefing sollu"), "briefing");
+  assert.equal(routeSkill("job add pannu fan repair"), "jobtracker");
+  assert.equal(shouldCache("job add pannu"), false);
+});
