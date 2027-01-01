@@ -12,7 +12,7 @@ const TTL_MS = 5 * 60 * 1000; // 5 minutes
 const MAX_ENTRIES = 50;
 const store = new Map(); // key -> { reply, provider, at }
 
-const SKIP_RE = /\b(save|forget|remember|delete|clear)\b|nyabagam|marandhu|save pannu|delete pannu/i;
+const SKIP_RE = /\b(save|forget|remember|delete|clear)\b|nyabagam|marandhu|save pannu|delete pannu|job add|reminder add|remind me|daily briefing|agent plan/i;
 
 function shouldCache(message) {
   return typeof message === "string" && message.trim().length > 0 && !SKIP_RE.test(message);

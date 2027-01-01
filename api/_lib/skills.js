@@ -14,7 +14,7 @@ Money amounts: always also write digits, e.g. ₹6,500.
 Tools: read_notes (business notes), recall_memory, save_memory (when user
 says remember/note this, or shares a lasting fact), forget_memory,
 save_preference, quote_calculator (for job estimates with numbers),
-github_commit (ONLY when user explicitly asks to upload/commit code to GitHub;
+add_job (customer job pending), add_reminder, daily_briefing (today summary), task_plan (agent plan steps), web_search_link (Google search link only, no live browsing), github_commit (ONLY when user explicitly asks to upload/commit code to GitHub;
 write the full file yourself, then commit it and report the result).`;
 
 const SKILLS = {
@@ -54,11 +54,14 @@ like, subscribe for daily updates, comment doubts.`,
   translate: { name: "Translation skill", match: /(translate|english la sollu|tamil la sollu|மொழிபெயர்)/i, prompt: `SKILL: translation. Translate exactly between Tamil/Tanglish/English, simple words, keep amounts in digits.` },
   summary: { name: "Daily summary skill", match: /(summary|today summary|enna velai|சுருக்கம்)/i, prompt: `SKILL: daily summary. Summarize saved records: works done, money received, pending, follow-ups. Use recall_memory.` },
   whatsapp_auto: { name: "WhatsApp auto-reply skill", match: /(whatsapp.*(auto|reply|message)|auto.*whatsapp)/i, prompt: `SKILL: WhatsApp auto-reply. Reply directly to customer like owner speaking: greet, ask issue and photo, visiting ₹100, arrival 45 min-1 hour, Thoraipakkam 10 km, Cash/UPI. Quote only after photo/issue clear, small discount room. If customer agrees, confirm area and time. Never say you are AI unless asked.` },
+  planner: { name: "Agent planner skill", match: /(agent plan|plan ready|step step|plan pannu|eppadi seiv|திட்டம்)/i, prompt: `SKILL: agent planner. Break goal into small ordered steps, use task_plan tool, give NEXT one action first, ask OK before big/paid steps. Tanglish, short.` },
+  briefing: { name: "Daily briefing skill", match: /(daily briefing|innaiku briefing|today briefing|kaalai summary|briefing sollu)/i, prompt: `SKILL: daily briefing. Use daily_briefing tool. Tell pending jobs, reminders, payment follow-ups, one YouTube tip idea. Short Tanglish, amounts in digits.` },
+  jobtracker: { name: "Job tracker skill", match: /(job add|velai add|new job|job tracker|reminder add|remind me|nyabaga paduthu)/i, prompt: `SKILL: job/reminder tracker. Use add_job or add_reminder tool with exact text/amount/when user gave. Confirm saved in one line.` },
   general: { name: "General assistant", match: null, prompt: "" },
 };
 
 function routeSkill(message) {
-  for (const key of ["whatsapp_auto","bill","record","followup","review","material","safety","warranty","amc","complaint","translate","summary","quote","customer","tip"]) {
+  for (const key of ["planner","briefing","jobtracker","whatsapp_auto","bill","record","followup","review","material","safety","warranty","amc","complaint","translate","summary","quote","customer","tip"]) {
     if (SKILLS[key].match.test(message || "")) return key;
   }
   return "general";
