@@ -37,3 +37,17 @@ test("deep analysis probability, no guarantee", () => {
   assert.ok(SHARE_PROMPT.includes("NEVER guaranteed prediction"));
   assert.ok(SHARE_PROMPT.includes("Probability"));
 });
+
+test('share bot PWA installable', () => {
+  const fs = require('fs');
+  const m = JSON.parse(fs.readFileSync(__dirname + '/../share-manifest.json', 'utf8'));
+  assert.equal(m.name, 'Share Marketing Bot');
+  assert.equal(m.start_url, '/share.html');
+  assert.ok(m.icons.length >= 2);
+  const html = fs.readFileSync(__dirname + '/../share.html', 'utf8');
+  assert.match(html, /share-manifest\.json/);
+  assert.match(html, /beforeinstallprompt/);
+  assert.match(html, /installBtn/);
+  const sw = fs.readFileSync(__dirname + '/../sw.js', 'utf8');
+  assert.match(sw, /\/api\//); // API never cached
+});
