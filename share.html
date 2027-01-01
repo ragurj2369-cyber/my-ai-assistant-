@@ -44,6 +44,29 @@ canvas{width:100%;height:180px;background:#081a10;border-radius:14px}
 <button data-ask="Beginner enna enna thappu panna koodadhu sollu">🚫 Thappugal</button>
 </div></section>
 
+<section class="card"><h3>🇮🇳 Market Paarunga (live link)</h3><div class="row">
+<button class="pill alt" onclick="openLink('https://www.google.com/search?q=NIFTY+50+today')">📈 Nifty 50</button>
+<button class="pill alt" onclick="openLink('https://www.google.com/search?q=SENSEX+today')">📈 Sensex</button>
+<button class="pill alt" onclick="openLink('https://www.google.com/search?q=NSE+top+gainers+today')">🟢 Top Gainers</button>
+<button class="pill alt" onclick="openLink('https://www.google.com/search?q=NSE+top+losers+today')">🔴 Top Losers</button>
+<button class="pill alt" onclick="openLink('https://www.google.com/search?q=upcoming+IPO+India')">🚀 IPO List</button>
+<button class="pill alt" onclick="openLink('https://www.google.com/search?q=dividend+stocks+India+ex+date')">💰 Dividend</button></div>
+<p><small>Live price/index bot-ku theriyaadhu — link-la paarunga. Gainers/losers paathu buy panna koodadhu, kattrukka mattum.</small></p></section>
+
+<section class="card"><h3>🎓 Innum Kattrukonga</h3><div class="grid">
+<button data-ask="Nifty Sensex index enna, eppadi purinjikkanum simple-a sollu">🇮🇳 Nifty/Sensex</button>
+<button data-ask="Dividend enna, ex-date record date simple-a sollu">💰 Dividend</button>
+<button data-ask="IPO enna, apply panna munnadi enna check pannanum sollu">🚀 IPO</button>
+<button data-ask="Mutual fund SIP enna, share-oda difference simple-a sollu">🧺 Mutual Fund/SIP</button>
+<button data-ask="Share market tax basics India: STCG LTCG simple-a sollu, exact tax advisor kitta kekkanum nu sollu">🧾 Tax Basics</button>
+<button data-ask="Demat account, trading account difference simple-a sollu">🏦 Demat</button>
+</div></section>
+
+<section class="card"><h3>📓 En Journal (phone-la save aagum)</h3>
+<input id="jnote" placeholder="Innaiku enna kathukitten / enna thappu...">
+<button id="jadd" style="width:100%">Journal-la Save Pannu</button><ul id="jlist"></ul>
+<p><small>Journal = unga learning note mattum.</small></p></section>
+
 <section class="card"><h3>📊 Support / Resistance — paarunga</h3>
 <canvas id="cv" width="700" height="180"></canvas>
 <p><small>Green line = Resistance (ceiling). Red line = Support (floor). Price indha rendu-kum naduvula aadum. Break aana volume paakkanum — idhu prediction illa, purinjikka mattum.</small></p></section>
@@ -78,6 +101,9 @@ const $=id=>document.getElementById(id);
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
 let watchlist=load("share_watchlist",[]),history=[];
 function openLink(u){window.open(u,"_blank")}
+function renderBots(t){return String(t).replace(/&/g,"&amp;").replace(/</g,"&lt;")
+ .replace(/^(📊 CHART BOT|📰 NEWS BOT|🏢 COMPANY BOT|🛡️ RISK BOT|🎓 TEACHER BOT|✅ FINAL SUMMARY):?/gm,"<b>$1</b>")
+ .replace(/\*\*([^*]+)\*\*/g,"<b>$1</b>")}
 function addMsg(t,me){const d=document.createElement("div");d.textContent=t;if(me)d.className="me";$("chat").appendChild(d);d.scrollIntoView({behavior:"smooth"})}
 async function ask(msg){
   if(!msg.trim())return;addMsg(msg,true);
@@ -94,7 +120,12 @@ async function ask(msg){
     speak(d.reply);
   }catch(e){$("chat").lastChild.textContent="Error: "+e.message;if(String(e.message).includes("password"))localStorage.removeItem("jarvis_pw");}
 }
-function speak(t){try{const u=new SpeechSynthesisUtterance(t.replace(/[*#]/g,""));u.lang="ta-IN";speechSynthesis.speak(u)}catch{}}
+function speak(t){try{const u=new SpeechSynthesisUtterance(t.replace(/[*#]/g,""));u.lang="ta-IN";u.text=u.text.slice(0,600);speechSynthesis.cancel();speechSynthesis.speak(u)}catch{}}
+document.querySelectorAll("[data-bot]").forEach(b=>b.onclick=()=>{const co=$("company").value.trim();
+  ask(b.dataset.bot+" mattum deep-a analyze pannu"+(co?": "+co:" — company name podala, eppadi paakkanum sollu"))});
+$("analyze").onclick=()=>{const co=$("company").value.trim();
+  if(!co){alert("Company / share name podunga (eg TCS)");$("company").focus();return}
+  ask(co+" share deep analyze pannu: 5 bots-um serndhu trend strength, momentum, support/resistance, volume, news, company, risk signals paathu mela pogum chance / keezha pogum risk chance language-la mattum sollu. Guarantee prediction vendaam, buy/sell advice vendaam.")};
 document.querySelectorAll("[data-ask]").forEach(b=>b.onclick=()=>ask(b.dataset.ask));
 $("send").onclick=()=>{ask($("text").value);$("text").value=""};
 $("text").onkeydown=e=>{if(e.key==="Enter")$("send").click()};
@@ -109,17 +140,28 @@ $("calc").onclick=()=>{
   "<br><small>Idhu calculation mattum, buy advice illa.</small>";};
 function saveWatch(){localStorage.setItem("share_watchlist",JSON.stringify(watchlist));renderWatch()}
 function renderWatch(){$("wlist").innerHTML=watchlist.map((w,i)=>"<li>"+w.replace(/</g,"&lt;")+
-  ' <a href="#" data-news="'+i+'">News</a> <a href="#" data-del="'+i+'">Remove</a></li>').join("")||"<li>Empty — company name add pannunga</li>";
+  ' <a href="#" data-an="'+i+'">Analyze</a> <a href="#" data-news="'+i+'">News</a> <a href="#" data-del="'+i+'">Remove</a></li>').join("")||"<li>Empty — company name add pannunga</li>";
   document.querySelectorAll("[data-del]").forEach(a=>a.onclick=e=>{e.preventDefault();watchlist.splice(+a.dataset.del,1);saveWatch()});
+  document.querySelectorAll("[data-an]").forEach(a=>a.onclick=e=>{e.preventDefault();$("company").value=watchlist[+a.dataset.an];$("analyze").click()});
   document.querySelectorAll("[data-news]").forEach(a=>a.onclick=e=>{e.preventDefault();
     openLink("https://news.google.com/search?q="+encodeURIComponent(watchlist[+a.dataset.news]+" share"))});}
 $("wadd").onclick=()=>{const v=$("wname").value.trim();if(v&&!watchlist.includes(v)){watchlist.push(v);saveWatch();}$("wname").value=""};
 renderWatch();
+let journal=load("share_journal",[]);
+function renderJournal(){$("jlist").innerHTML=journal.map((j,i)=>"<li><small>"+j.d+"</small> "+String(j.t).replace(/</g,"&lt;")+' <a href="#" data-jdel="'+i+'">Remove</a></li>').join("")||"<li>Empty — innaiku kathukittadhu ezhudhuga</li>";
+ document.querySelectorAll("[data-jdel]").forEach(a=>a.onclick=e=>{e.preventDefault();journal.splice(+a.dataset.jdel,1);localStorage.setItem("share_journal",JSON.stringify(journal));renderJournal()});}
+$("jadd").onclick=()=>{const v=$("jnote").value.trim();if(!v)return;
+ journal.unshift({d:new Date().toLocaleDateString("en-IN"),t:v.slice(0,300)});journal=journal.slice(0,50);
+ localStorage.setItem("share_journal",JSON.stringify(journal));$("jnote").value="";renderJournal()};
+renderJournal();
 const GLOSSARY={share:"Company-oda chinna urimai.",nifty:"Top 50 company index.",sensex:"BSE top 30 index.",
 support:"Price nikkum floor level.",resistance:"Price thadukkum ceiling level.",trend:"Price direction.",
 volume:"Vaanguravanga/vikuravanga alavu.",candle:"Open/high/low/close mark.",pe:"Price ÷ earnings alavu.",
 eps:"1 share-ku profit.",dividend:"Profit paangu.",demat:"Shares vechukkum account.",
-"stop loss":"Loss limit exit level.",ipo:"First time shares vikkuradhu.",circuit:"Oru naal price limit."};
+"stop loss":"Loss limit exit level.",ipo:"First time shares vikkuradhu.",circuit:"Oru naal price limit.",
+"mutual fund":"Pala per panam serndhu expert manage panradhu.",sip:"Ovvoru maasam chinna amount invest panradhu.",
+stcg:"Short term capital gain tax (1 varusham ulla).",ltcg:"Long term capital gain tax (1 varusham mela).",
+gainers:"Innaiku adhigam yerina shares.",losers:"Innaiku adhigam erangina shares.",index:"Pala company serndha alavu (Nifty/Sensex)."};
 $("gq").oninput=()=>{const q=$("gq").value.toLowerCase();
   $("gout").innerHTML=Object.entries(GLOSSARY).filter(([k])=>k.includes(q))
   .map(([k,v])=>"<p><b>"+k+"</b> — "+v+"</p>").join("");};
